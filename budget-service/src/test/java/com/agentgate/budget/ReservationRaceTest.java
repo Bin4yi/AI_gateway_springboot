@@ -54,7 +54,7 @@ class ReservationRaceTest extends AbstractIntegrationTest {
                 ready.countDown();
                 try {
                     startGate.await();
-                    budgetService.reserve(tenant, new ReserveRequest(tenant + "-act-" + id, 1L));
+                    budgetService.reserve(tenant, new ReserveRequest(tenant + "-act-" + id, 1L)) ;
                     success.incrementAndGet();
                 } catch (BudgetExceededException e) {
                     refused.incrementAndGet();
