@@ -1,4 +1,4 @@
 package com.agentgate.orchestrator.client.dto;
 
-public class ReserveRequest {
+public record ReserveRequest(String actionId, long amount) {
 }

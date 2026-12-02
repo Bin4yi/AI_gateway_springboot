@@ -1,4 +1,8 @@
 package com.agentgate.budget.exception;
 
-public class BudgetNotFoundException {
+public class BudgetNotFoundException extends RuntimeException {
+
+    public BudgetNotFoundException(String message) {
+        super(message);
+    }
 }

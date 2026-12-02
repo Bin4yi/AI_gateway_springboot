@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.agentgate.common.idempotency.Idempotent;
 
 @RestController
 @RequestMapping("/budgets")
@@ -36,6 +37,7 @@ public class BudgetController {
         return budgetService.get(tenantId);
     }
 
+    @Idempotent
     @PostMapping("/{tenantId}/reserve")
     @ResponseStatus(HttpStatus.CREATED)
     public ReserveResponse reserve(

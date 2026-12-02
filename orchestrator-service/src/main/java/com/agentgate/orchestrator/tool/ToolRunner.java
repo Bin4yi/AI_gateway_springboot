@@ -1,4 +1,8 @@
 package com.agentgate.orchestrator.tool;
 
-public class ToolRunner {
+import com.agentgate.orchestrator.entity.Action;
+
+public interface ToolRunner {
+
+    ToolResult run(Action action);
 }

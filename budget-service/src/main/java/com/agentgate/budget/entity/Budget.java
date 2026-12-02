@@ -53,4 +53,8 @@ public class Budget {
     public long getVersion() {
         return version;
     }
+
+    public void addUsed(long amount) {
+        this.used += amount;
+    }
 }

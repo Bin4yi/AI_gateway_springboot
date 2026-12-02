@@ -1,4 +1,10 @@
 package com.agentgate.budget.service;
 
-public class ReservationLifecycleService {
+import java.util.UUID;
+
+public interface ReservationLifecycleService {
+
+    void commit(UUID reservationId, long actualCost);
+
+    void refund(UUID reservationId);
 }

@@ -19,3 +19,11 @@ Thumbs.db
 
 # Claude Code instructions (kept locally, not committed)
 CLAUDE.md
+
+# Large generated files (never commit)
+agentgate-videos/
+*.mp4
+docs/notes/*.aux
+docs/notes/*.log
+docs/notes/*.out
+docs/notes/*.toc

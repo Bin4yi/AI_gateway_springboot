@@ -1,4 +1,6 @@
 package com.agentgate.budget.service;
 
-public class BudgetRebuildService {
+public interface BudgetRebuildService {
+
+    void rebuildAll();
 }

@@ -1,4 +1,9 @@
 package com.agentgate.orchestrator.entity;
 
-public class ActionStatus {
+public enum ActionStatus {
+    STARTED,
+    COMPLETED,
+    FAILED,
+    DENIED,
+    NO_BUDGET
 }

@@ -1,4 +1,11 @@
 package com.agentgate.common.event;
 
-public class ActionCompletedPayload {
+import java.util.UUID;
+
+public record ActionCompletedPayload(
+        UUID actionId,
+        String tenantId,
+        UUID reservationId,
+        long realCost
+) {
 }

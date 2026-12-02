@@ -1,4 +1,4 @@
 package com.agentgate.orchestrator.client.dto;
 
-public class CheckResponse {
+public record CheckResponse(boolean allowed, String reason) {
 }

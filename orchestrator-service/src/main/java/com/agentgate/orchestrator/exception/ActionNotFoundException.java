@@ -1,4 +1,10 @@
 package com.agentgate.orchestrator.exception;
 
-public class ActionNotFoundException {
+import java.util.UUID;
+
+public class ActionNotFoundException extends RuntimeException {
+
+    public ActionNotFoundException(UUID id) {
+        super("Action not found: " + id);
+    }
 }

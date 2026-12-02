@@ -1,4 +1,34 @@
-package com.agentgate.orchestrator.config;
+package com.agentgate.orchestrator.client;
 
+import com.agentgate.orchestrator.client.dto.ReserveRequest;
+import com.agentgate.orchestrator.client.dto.ReserveResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+import java.util.Optional;
+
+@Component
 public class BudgetClient {
+
+    private final RestClient restClient;
+
+    public BudgetClient(@Qualifier("budgetRestClient") RestClient restClient) {
+        this.restClient = restClient;
+    }
+
+    public Optional<ReserveResponse> reserve(String tenantId, String actionId, long amount) {
+        try {
+            ReserveResponse response = restClient.post()
+                    .uri("/budgets/{tenantId}/reserve", tenantId)
+                    .header("Idempotency-Key", actionId)
+                    .body(new ReserveRequest(actionId, amount))
+                    .retrieve()
+                    .body(ReserveResponse.class);
+            return Optional.ofNullable(response);
+        } catch (HttpClientErrorException.Conflict e) {
+            return Optional.empty();
+        }
+    }
 }

@@ -1,4 +1,4 @@
 package com.agentgate.orchestrator.tool;
 
-public class ToolResult {
+public record ToolResult(long realCost) {
 }

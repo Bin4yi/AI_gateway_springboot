@@ -1,0 +1,1521 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do\-\do\_\do\.\do\\}
+\def\UrlBigBreaks{\do\/\do\\}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{1F5FA8}
+\definecolor{codebg}{HTML}{F5F7FA}
+\definecolor{keyword}{HTML}{8A2BE2}
+\definecolor{comment}{HTML}{5F7F5F}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnline}{HTML}{EF6C00}
+\definecolor{notebg}{HTML}{EAF2FB}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{keyword}\bfseries,
+  commentstyle=\color{comment}\itshape,
+  language=Java,
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=0.7em,
+  belowskip=0.5em
+}
+\lstdefinestyle{shell}{language={},keywordstyle={},commentstyle=\color{comment}\itshape}
+\lstdefinestyle{sql}{language=SQL}
+\lstdefinestyle{plain}{language={},keywordstyle={},commentstyle={}}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\todo}{\fbox{\rule{0pt}{1.1ex}\hspace{1.1ex}}\;}
+
+\newenvironment{warnbox}{\par\medskip\noindent\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}\par}{\end{minipage}\par\medskip}
+\newcommand{\boxed}[3]{\par\medskip\noindent\fcolorbox{#1}{#2}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}\small #3\end{minipage}}\par\medskip}
+\newcommand{\warning}[1]{\boxed{warnline}{warnbg}{\textbf{Warning.} #1}}
+\newcommand{\note}[1]{\boxed{accent}{notebg}{\textbf{Note.} #1}}
+
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{3pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{3em}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{AgentGate -- 6-day self-study plan}
+\rhead{19--24 Nov 2026}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries\color{accent} AgentGate}\\[0.5em]
+  {\Large 6-Day Self-Study Plan}\\[0.4em]
+  {\large Budget Service, Idempotency, Orchestrator v1}\\[0.6em]
+  {\normalsize Thursday 19 November -- Tuesday 24 November 2026}
+\end{center}
+\hrule
+\vspace{0.6em}
+
+\textbf{Why this document exists.} Your Claude credits run out, so you will work alone for
+6 days. This file tells you, for every day: what to learn, which files to write
+(package, class, fields, methods), the exact commands to run, what output you should see,
+what decisions were already made and why, what usually goes wrong, and a ready-made
+prompt for when Claude is available again. Read the whole day before you start it.
+The last section, \emph{AI context pack}, describes the whole project so you can paste it into
+another AI assistant.
+
+\textbf{The goal of these 6 days.} A working Budget Service with a proven race test
+(200 threads, budget 100, exactly 100 succeed), idempotent reserves, and an Orchestrator
+that runs one action from start to end through Policy and Budget.
+This is the heart of the project story.
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Where you are now}
+
+\subsection{State of the project (19 November)}
+
+\begin{longtable}{@{}p{4.2cm}p{4.0cm}p{8.4cm}@{}}
+\toprule
+\textbf{Part} & \textbf{State} & \textbf{Details} \\
+\midrule
+\endhead
+Setup (Week 0) & Done, committed & Parent POM, 6 modules, Docker Compose (Postgres, Redis, Kafka). \\
+Policy Service & Done, committed & Port 8081. Entity, repository, DTOs, service, controller, exception handler, 5 Mockito tests, Caffeine cache. DENY wins, default deny. \\
+Budget Service & Started, committed & Port 8082. App class, \code{application.yml}, Flyway V1 (4 tables), \code{reserve.lua} (tested: 200 parallel calls gave exactly 100 successes), entities \code{Budget}, \code{Reservation}, \code{ReservationStatus}, two repositories, DTOs \code{ReserveRequest}, \code{ReserveResponse}, \code{BudgetResponse}. \\
+Orchestrator & Prepared only & POM has the Spring Boot plugin, Flyway V1 SQL (\code{actions}, \code{outbox}) is written. No Java code yet. \\
+Common module & Prepared & POM now has AOP, Redis and Web as optional dependencies (needed on Day 4). Installed in your local Maven repository. \\
+Auth, Gateway & Not started & Cut from this 6-day plan on purpose (see decisions). \\
+Videos & Made, partly unchecked & 5 MP4 files in \path{C:\Users\User\Desktop\agentgate-videos\out}. The job was stopped by the usage limit while the static-noise fix was running, so check the audio yourself. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Port map (memorise this)}
+
+\begin{center}
+\begin{longtable}{@{}p{4.2cm}p{6.2cm}p{6.4cm}@{}}
+\toprule
+\textbf{What} & \textbf{Port} & \textbf{Note} \\
+\midrule
+Policy Service & 8081 & \\
+Budget Service & 8082 & \\
+Orchestrator & 8083 & \\
+AgentGate Postgres & \textbf{5433} (host) $\rightarrow$ 5432 (container) & Another project (wedmatch) owns 5432 \\
+AgentGate Redis & \textbf{6380} (host) $\rightarrow$ 6379 (container) & wedmatch owns 6379 \\
+AgentGate Kafka & 9092 & \\
+Databases & \code{auth_db}, \code{policy_db}, \code{budget_db}, \code{orchestrator_db} & user and password: \code{agentgate} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\warning{Port 9000 is also used by wedmatch (its S3). Port 5432 and 6379 are NOT yours. If a
+connection string says 5432 or 6379, it points at the other project's data. Always use
+5433 and 6380.}
+
+\subsection{Videos}
+Watch in this order: \code{01-redis-basics}, \code{02-race-condition-and-lua},
+\code{03-policy-cache-cacheable}, \code{04-cache-evict}, \code{05-agentgate-architecture}.
+When Claude is back, ask it to verify the audio of videos 2--5 and finish the noise fix.
+
+\newpage
+% =====================================================================
+\section{Rules for the 6 days}
+
+\begin{enumerate}
+  \item \textbf{Each day ends with something that runs} and a commit. No day of ``setup only''.
+  \item \textbf{Write the code yourself.} This document gives file specs and small API skeletons. If you cannot explain a line, delete it and write it again.
+  \item \textbf{Stuck for 30 minutes?} Read the ``Common errors'' list of the day. Then ask Claude for a hint (prompts are at the end of each day) after the reset.
+  \item \textbf{Do not add new tools or ideas.} Write them in a file \path{docs/next.md} and move on.
+  \item \textbf{Layer rules:} Controller $\rightarrow$ Service $\rightarrow$ Repository/DAO. DTOs are records. Entities never leave the service. Constructor injection only. \code{@Transactional} only on service methods (with one exception explained on Day 2).
+  \item \textbf{Commit every day} with a clear message. Use only your own name. \textbf{Never add a Claude co-author line.}
+  \item \textbf{Fall-behind rule.} If you lose more than 1 day, cut in this order: Day 6 outbox rows, then the Day 4 concurrent-key test, then Day 6 README polish. \textbf{Never cut the race test (Day 3).}
+\end{enumerate}
+
+\subsection{Start-of-day and end-of-day routine}
+
+\textbf{Start of day (10 minutes)}
+\begin{enumerate}
+  \item Open Docker Desktop and wait until it says ``running''.
+  \item \code{docker compose up -d} then \code{docker compose ps}. All three must be \code{healthy}.
+  \item \code{git status} must be clean (or show only yesterday's uncommitted work).
+  \item Read the whole day in this document once.
+\end{enumerate}
+
+\textbf{End of day (15 minutes)}
+\begin{enumerate}
+  \item Stop all running services (IntelliJ stop buttons).
+  \item \code{mvn -q -B test} for the modules you touched (all tests green).
+  \item Commit and push (commands in the cheat sheet).
+  \item Write 3 lines in \path{docs/notes/daily.md}: what I built, what I learned, one interview answer.
+\end{enumerate}
+
+\newpage
+% =====================================================================
+\section{Decisions already made (and why)}
+
+You do not need to decide these again. If you change one, write the reason down.
+
+\begin{longtable}{@{}p{0.9cm}p{6.2cm}p{9.9cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Decision} & \textbf{Reason} \\
+\midrule
+\endhead
+D1 & Money unit is a whole number of tokens (\code{long}) & No decimals, so no rounding errors. Lua and SQL both use integers. \\
+D2 & Redis is the fast gate, Postgres is the truth & Redis rejects losers at once. Postgres keeps the ledger so Redis can be rebuilt after a crash. \\
+D3 & \code{reserve} writes only a \code{reservations} row (status \code{HELD}). It does \textbf{not} update \code{budgets.reserved} in Postgres & Updating one \code{budgets} row per reserve would make all requests of one tenant wait for each other and remove the speed benefit of Redis. \code{budgets.used} changes on commit (Kafka week). Redis \code{reserved} can always be rebuilt as the sum of \code{HELD} rows. \\
+D4 & Redis reserve happens \textbf{first}, then the Postgres row & Losers never touch Postgres. If the Postgres write fails, the service undoes the Redis reserve (compensation). \\
+D5 & \code{BudgetServiceImpl.reserve} has \textbf{no} \code{@Transactional} & A transaction commits \emph{after} the method body. A commit error would then happen after the try/catch that undoes Redis, and the Redis hold would leak. Without an outer transaction, \code{save()} commits inside the try block. \\
+D6 & Missing budget and not-enough budget give the same answer: HTTP 409 & The Lua script returns 0 for both. One extra database query on the hot path to separate them is not worth it. \\
+D7 & HTTP codes: 201 reserve ok, 409 no budget or duplicate in progress, 400 validation, 404 unknown id & Standard and easy to test. Errors use \code{ProblemDetail} (RFC 9457). \\
+D8 & A reservation can exist only once per \code{action_id} (unique index) & A retried action cannot hold budget twice. Also gives a natural way to test the compensation. \\
+D9 & A hold expires after 5 minutes (\code{expires_at}) & From the plan. The cleanup job comes in a later week. \\
+D10 & Idempotency key lives in Redis: \code{idem:{key}} with \code{SET NX} & Closes the ``two same requests 2 ms apart'' gap. 30 s while running, 24 h after completion. \\
+D11 & Small DTO records are copied into the Orchestrator, not shared through \code{common} & Services stay independent. \code{common} is only for event classes and the idempotency code. \\
+D12 & No MapStruct for now, a private \code{toResponse} method instead & Fewer moving parts while learning. MapStruct can be added later. \\
+D13 & Orchestrator v1 is \textbf{synchronous}: \code{POST /actions} returns the final status & Simplest thing that proves the flow. Kafka, commit and refund come after these 6 days. \\
+D14 & Tenant id comes from the request body for now & Auth and Gateway are cut. Later the JWT claim replaces it. \\
+D15 & If actual cost is more than the estimate, charge only the estimate and log it & From the plan: the hold is the maximum you can spend. \\
+D16 & Tests are named \code{*Test} and use Testcontainers with \code{@ServiceConnection} & One command (\code{mvn test}) runs everything. Real Postgres and Redis, no fakes for the race test. \\
+D17 & Auth Service and Gateway are \textbf{cut} from these 6 days & They are the hardest and least important for the main story. A simple JWT check can be added later. \\
+\bottomrule
+\end{longtable}
+
+\newpage
+% =====================================================================
+\section{Command cheat sheet}
+
+All commands are for \textbf{PowerShell 7} in the project root
+(\path{C:\Users\User\Desktop\spring_boot}) unless it says otherwise.
+
+\subsection{Docker}
+
+\begin{lstlisting}[style=shell]
+# Start the three containers (Postgres, Redis, Kafka)
+docker compose up -d
+
+# Status (all three must say "healthy")
+docker compose ps
+
+# Logs (Ctrl+C to stop following)
+docker compose logs -f kafka
+docker compose logs --tail 50 postgres
+
+# Stop but keep data
+docker compose stop
+
+# Remove containers but keep data (volumes stay)
+docker compose down
+
+# DANGER: removes containers AND all data (databases, Redis, Kafka)
+docker compose down -v
+\end{lstlisting}
+
+\warning{After \code{docker compose down -v} the Postgres init script runs again, so the four
+databases are recreated EMPTY. The Flyway migrations of each service run again at the next
+start. Only do this if you want a clean slate.}
+
+\subsection{Postgres}
+
+\begin{lstlisting}[style=shell]
+# Open an interactive SQL shell in the budget database
+docker exec -it agentgate-postgres psql -U agentgate -d budget_db
+
+# One-off queries (no interactive shell)
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "\dt"
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "select * from budgets"
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "select status, count(*) from reservations group by status"
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "select * from flyway_schema_history"
+
+# Same for the other databases: policy_db, orchestrator_db, auth_db
+docker exec agentgate-postgres psql -U agentgate -d orchestrator_db -c "select id,status,actual_cost from actions order by created_at desc limit 10"
+\end{lstlisting}
+Inside \code{psql}: \texttt{\textbackslash dt} lists tables, \texttt{\textbackslash d reservations} describes a table, \texttt{\textbackslash q} quits.
+
+\subsection{Redis}
+
+\begin{lstlisting}[style=shell]
+# Interactive shell (our Redis, port 6380 on the host, but the container is agentgate-redis)
+docker exec -it agentgate-redis redis-cli
+
+# One-off commands
+docker exec agentgate-redis redis-cli HGETALL budget:acme
+docker exec agentgate-redis redis-cli HGET budget:acme reserved
+docker exec agentgate-redis redis-cli KEYS "idem:*"
+docker exec agentgate-redis redis-cli GET idem:my-key
+docker exec agentgate-redis redis-cli TTL idem:my-key
+docker exec agentgate-redis redis-cli DEL budget:acme
+docker exec agentgate-redis redis-cli FLUSHDB      # clears AgentGate Redis only
+
+# Try reserve.lua by hand
+docker cp budget-service/src/main/resources/scripts/reserve.lua agentgate-redis:/reserve.lua
+docker exec agentgate-redis redis-cli HSET budget:demo limit 100 used 0 reserved 0
+docker exec agentgate-redis sh -c "redis-cli --eval /reserve.lua budget:demo , 50"
+\end{lstlisting}
+Use the \code{sh -c "..."} form when the command has a comma: PowerShell breaks a bare comma.
+
+\subsection{Kafka (needed after the 6 days, listed here for completeness)}
+
+\begin{lstlisting}[style=shell]
+docker exec agentgate-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+docker exec agentgate-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic action-events --partitions 3
+docker exec agentgate-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic action-events --from-beginning --max-messages 5
+\end{lstlisting}
+
+\subsection{Maven}
+
+\begin{lstlisting}[style=shell]
+# Compile one module
+mvn -q -B -pl budget-service compile
+
+# Run all tests of one module
+mvn -B -pl budget-service test
+
+# Run one test class, or one method
+mvn -B -pl budget-service test -Dtest=ReservationRaceTest
+mvn -B -pl budget-service test -Dtest=BudgetServiceImplTest#reserve_refused_neverSaves
+
+# Run a service from the terminal (IntelliJ run button does the same)
+mvn -B -pl budget-service spring-boot:run
+
+# IMPORTANT: after you change the common module, install it again.
+# Terminal builds use the INSTALLED jar of common, not your source.
+mvn -q -B install -pl common -DskipTests
+
+# Build everything and run all tests
+mvn -B test
+\end{lstlisting}
+
+\note{Run each service in only one place: IntelliJ \emph{or} the terminal. A second copy gives
+``Port 8082 was already in use''.}
+
+\subsection{Free a port}
+
+\begin{lstlisting}[style=shell]
+# Who is using port 8082?
+Get-NetTCPConnection -LocalPort 8082 -State Listen | ForEach-Object { Get-Process -Id $_.OwningProcess }
+
+# Stop it (check the name first! never stop docker or wedmatch)
+Get-NetTCPConnection -LocalPort 8082 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+\end{lstlisting}
+
+\subsection{Calling the REST APIs from PowerShell}
+
+Quoting JSON in PowerShell is painful. Use this helper. Paste it once per terminal window
+(or save it as \path{scripts/call.ps1} and run \texttt{. .\textbackslash scripts\textbackslash call.ps1}).
+
+\begin{lstlisting}[style=shell]
+function Call($method, $url, $body = $null, $headers = @{}) {
+    $args = @{ Method = $method; Uri = $url; Headers = $headers; SkipHttpErrorCheck = $true }
+    if ($body) { $args.Body = ($body | ConvertTo-Json -Depth 5); $args.ContentType = "application/json" }
+    $r = Invoke-WebRequest @args
+    $text = if ($r.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($r.Content) } else { $r.Content }
+    "$($r.StatusCode)  $text"
+}
+
+# Examples
+Call POST http://localhost:8082/budgets @{ tenantId = "acme"; totalLimit = 1000 }
+Call GET  http://localhost:8082/budgets/acme
+Call POST http://localhost:8082/budgets/acme/reserve @{ actionId = "a-1"; amount = 50 } @{ "Idempotency-Key" = "key-1" }
+\end{lstlisting}
+The \code{byte[]} branch matters: a \code{application/problem+json} error body comes back as bytes
+and would print as a list of numbers.
+
+\subsection{Git}
+
+\begin{lstlisting}[style=shell]
+git status
+git add budget-service common
+git commit -m "budget-service: reserve flow with Redis gate and Postgres ledger"
+git push
+git log --oneline -5
+\end{lstlisting}
+No \code{Co-Authored-By} lines. Commit small pieces during the day, not one big commit at night.
+
+\newpage
+% =====================================================================
+\section{Day 1 -- Thursday 19 November: Budget Service, create and reserve}
+
+\textbf{Goal:} \code{POST /budgets} creates a budget, \code{POST /budgets/{tenantId}/reserve}
+reserves tokens through the Lua script, \code{GET /budgets/{tenantId}} shows the live numbers.
+\textbf{Time:} 4--5 hours.
+
+\subsection{Learn first (40 minutes)}
+\begin{itemize}
+  \item \code{StringRedisTemplate}: Spring's client for Redis where keys and values are strings.
+  \item \code{RedisScript} and \code{DefaultRedisScript}: loads a Lua file once and runs it with \code{EVALSHA}.
+  \item \code{opsForHash()}: Redis hash commands (\code{HSET}, \code{HGET}, \code{HINCRBY}) from Java.
+  \item Re-watch video 02 (race condition and Lua) if the atomic idea is not clear.
+\end{itemize}
+
+\subsection{Files to write (in this order)}
+
+Package root: \path{budget-service/src/main/java/com/agentgate/budget/}
+
+\begin{longtable}{@{}p{6.8cm}p{9.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{What it must contain} \\
+\midrule
+\endhead
+\path{dto/CreateBudgetRequest.java} & Record: \code{@NotBlank String tenantId}, \code{@Positive long totalLimit}. \\
+\path{config/RedisConfig.java} & \code{@Configuration}. One bean \code{RedisScript<Long> reserveScript()} (code below). \\
+\path{dao/BudgetRedisDao.java} & \code{@Repository}. Constructor takes \code{StringRedisTemplate} and \code{RedisScript<Long>}. Methods: \code{boolean reserve(tenantId, amount)}, \code{void release(tenantId, amount)}, \code{void init(tenantId, limit, used, reserved)}, \code{Map<Object,Object> read(tenantId)}. Key format \code{budget:{tenantId}}. \\
+\path{exception/BudgetExceededException.java} & \code{extends RuntimeException}. Message: ``Not enough budget (or no budget) for tenant X''. \\
+\path{exception/BudgetAlreadyExistsException.java} & \code{extends RuntimeException}. \\
+\path{exception/BudgetNotFoundException.java} & \code{extends RuntimeException}. \\
+\path{exception/GlobalExceptionHandler.java} & Copy the one from \path{policy-service} and add three handlers: \code{BudgetExceededException} $\rightarrow$ 409, \code{BudgetAlreadyExistsException} $\rightarrow$ 409, \code{BudgetNotFoundException} $\rightarrow$ 404. All return \code{ProblemDetail}. \\
+\path{service/BudgetService.java} & Interface: \code{BudgetResponse create(CreateBudgetRequest)}, \code{BudgetResponse get(String tenantId)}, \code{ReserveResponse reserve(String tenantId, ReserveRequest request)}. \\
+\path{service/BudgetServiceImpl.java} & \code{@Service}. Constructor: \code{BudgetRepository}, \code{ReservationRepository}, \code{BudgetRedisDao}. Logic below. \\
+\path{controller/BudgetController.java} & \code{@RestController}, \code{@RequestMapping("/budgets")}. Three endpoints below. \\
+\bottomrule
+\end{longtable}
+
+\subsection{The two files with Spring Data Redis details}
+
+You will not guess these APIs, so here they are. Type them, do not paste them, and
+explain each line to yourself.
+
+\begin{lstlisting}
+// config/RedisConfig.java
+@Configuration
+public class RedisConfig {
+
+    @Bean
+    public RedisScript<Long> reserveScript() {
+        DefaultRedisScript<Long> script = new DefaultRedisScript<>();
+        script.setLocation(new ClassPathResource("scripts/reserve.lua"));
+        script.setResultType(Long.class);          // the script returns 1 or 0
+        return script;
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}
+// dao/BudgetRedisDao.java
+@Repository
+public class BudgetRedisDao {
+
+    private static final String KEY_PREFIX = "budget:";
+
+    private final StringRedisTemplate redis;
+    private final RedisScript<Long> reserveScript;
+
+    public BudgetRedisDao(StringRedisTemplate redis, RedisScript<Long> reserveScript) {
+        this.redis = redis;
+        this.reserveScript = reserveScript;
+    }
+
+    private String key(String tenantId) { return KEY_PREFIX + tenantId; }
+
+    // true = reserved, false = not enough budget (or no budget)
+    public boolean reserve(String tenantId, long amount) {
+        Long result = redis.execute(reserveScript, List.of(key(tenantId)), String.valueOf(amount));
+        return result != null && result == 1L;
+    }
+
+    // Undo a reserve (compensation). HINCRBY with a negative number is atomic by itself.
+    public void release(String tenantId, long amount) {
+        redis.opsForHash().increment(key(tenantId), "reserved", -amount);
+    }
+
+    public void init(String tenantId, long limit, long used, long reserved) {
+        redis.opsForHash().putAll(key(tenantId), Map.of(
+                "limit", String.valueOf(limit),
+                "used", String.valueOf(used),
+                "reserved", String.valueOf(reserved)));
+    }
+
+    public Map<Object, Object> read(String tenantId) {
+        return redis.opsForHash().entries(key(tenantId));   // empty map if the key does not exist
+    }
+}
+\end{lstlisting}
+
+\subsection{Service logic (you write it)}
+
+\textbf{\code{create(request)}}
+\begin{enumerate}
+  \item If \code{budgetRepository.existsById(tenantId)} then throw \code{BudgetAlreadyExistsException}.
+  \item Save \code{new Budget(tenantId, totalLimit)}.
+  \item Call \code{dao.init(tenantId, totalLimit, 0, 0)}.
+  \item Return \code{BudgetResponse} with \code{available = totalLimit}.
+\end{enumerate}
+Put \code{@Transactional} on \code{create}. If the Redis call fails after the row is saved,
+the rollback removes the row. If the commit fails after Redis was set, Redis has an extra
+budget; the rebuild on Day 2 repairs that (accepted trade-off).
+
+\textbf{\code{get(tenantId)}}: read Redis (\code{dao.read}). If the map is empty, fall back to the
+Postgres row. If there is no row either, throw \code{BudgetNotFoundException}.
+\code{available = limit - used - reserved}. \code{@Transactional(readOnly = true)}.
+
+\textbf{\code{reserve(tenantId, request)}} -- Day 1 version (no Postgres row yet):
+\begin{enumerate}
+  \item \code{boolean ok = dao.reserve(tenantId, request.amount())}.
+  \item If not \code{ok} throw \code{BudgetExceededException}.
+  \item Return a \code{ReserveResponse} with a new \code{UUID}, status \code{"HELD"}.
+\end{enumerate}
+You will replace step 3 on Day 2 by saving a \code{Reservation} row. Doing it in two steps
+lets you test Redis alone first.
+
+\subsection{Controller}
+
+\begin{longtable}{@{}p{2.2cm}p{5.5cm}p{3.6cm}p{5.2cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Success} & \textbf{Body} \\
+\midrule
+\endhead
+POST & \code{/budgets} & 201 & \code{@Valid @RequestBody CreateBudgetRequest} $\rightarrow$ \code{BudgetResponse} \\
+GET & \code{/budgets/{tenantId}} & 200 & \code{BudgetResponse} \\
+POST & \code{/budgets/{tenantId}/reserve} & 201 & \code{@Valid @RequestBody ReserveRequest} $\rightarrow$ \code{ReserveResponse} \\
+\bottomrule
+\end{longtable}
+Use \code{@PathVariable String tenantId} and \code{@ResponseStatus(HttpStatus.CREATED)} on the two POST methods.
+
+\subsection{Commands and expected results}
+
+\begin{lstlisting}[style=shell]
+docker compose up -d
+# start BudgetServiceApplication in IntelliJ (port 8082), then:
+. .\scripts\call.ps1       # or paste the Call helper
+
+Call POST http://localhost:8082/budgets @{ tenantId = "acme"; totalLimit = 100 }
+Call GET  http://localhost:8082/budgets/acme
+Call POST http://localhost:8082/budgets/acme/reserve @{ actionId = "a-1"; amount = 50 }
+Call POST http://localhost:8082/budgets/acme/reserve @{ actionId = "a-2"; amount = 50 }
+Call POST http://localhost:8082/budgets/acme/reserve @{ actionId = "a-3"; amount = 50 }
+Call GET  http://localhost:8082/budgets/acme
+Call POST http://localhost:8082/budgets @{ tenantId = "acme"; totalLimit = 100 }
+Call POST http://localhost:8082/budgets/nobody/reserve @{ actionId = "x"; amount = 1 }
+Call POST http://localhost:8082/budgets/acme/reserve @{ actionId = ""; amount = -5 }
+\end{lstlisting}
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Call} & \textbf{Expected} \\
+\midrule
+\endhead
+create \code{acme} & 201, \code{totalLimit} 100, \code{available} 100 \\
+reserve \code{a-1} (50) & 201 \\
+reserve \code{a-2} (50) & 201 \\
+reserve \code{a-3} (50) & \textbf{409} problem JSON (budget is full) \\
+get \code{acme} & \code{reserved} 100, \code{available} 0 \\
+create \code{acme} again & 409 \\
+reserve on \code{nobody} & 409 (decision D6) \\
+blank action, negative amount & 400 with an \code{errors} map \\
+\bottomrule
+\end{longtable}
+
+Check Redis directly: \code{docker exec agentgate-redis redis-cli HGETALL budget:acme}
+must show \code{limit 100 used 0 reserved 100}.
+
+\subsection{Common errors}
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Error} & \textbf{Cause and fix} \\
+\midrule
+\endhead
+Reserve always returns 409 & Redis has no \code{budget:acme}: did \code{create} call \code{dao.init}? Or you are connected to the wrong Redis: \code{application.yml} must say port \textbf{6380}. \\
+\code{FileNotFoundException ... scripts/reserve.lua} & The file must be at \path{src/main/resources/scripts/reserve.lua}. Rebuild so it is copied to \path{target/classes}. \\
+\code{No qualifying bean of type RedisScript} & The \code{@Bean} method is in a class without \code{@Configuration}, or in a package outside \code{com.agentgate.budget}. \\
+Numbers in Redis look like text & Normal. Redis stores strings. The Lua script converts with \code{tonumber}. \\
+\code{LazyInitializationException} / entity in JSON & You returned an entity from the controller. Return DTOs only. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo All 9 calls above give the expected status.
+  \item \todo \code{HGETALL budget:acme} shows \code{reserved 100}.
+  \item \todo Committed: \code{git commit -m "budget-service: create budget, reserve via Redis Lua, get budget"}.
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``The reserve is one Lua script in Redis. It reads limit, used and reserved, checks that
+enough is left, and adds to reserved, all as one command, so two agents cannot take the same
+money.''}
+
+\subsection{Prompts for Claude (use after the reset)}
+\begin{lstlisting}[style=plain]
+Review budget-service Day 1: BudgetRedisDao, RedisConfig, BudgetServiceImpl and BudgetController.
+Don't change code. List bugs first, then better ways. Check layer rules and my CLAUDE.md.
+
+I am stuck on: <paste the error>. Give me a hint, not the full answer.
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\section{Day 2 -- Friday 20 November: the Postgres ledger, undo, rebuild, unit tests}
+
+\textbf{Goal:} every successful Redis reserve also writes a \code{HELD} row in Postgres. If that
+write fails, the Redis reserve is undone. Redis can be rebuilt from Postgres. The three paths
+are covered by Mockito unit tests. \textbf{Time:} 4--5 hours.
+
+\subsection{Learn first (40 minutes)}
+\begin{itemize}
+  \item Why a transaction commits \emph{after} the method returns, and what that means for ``try/catch around save'' (decision D5).
+  \item Compensation (undo) instead of a distributed transaction: the idea behind the Saga.
+  \item Mockito: \code{when(...).thenReturn(...)}, \code{when(...).thenThrow(...)}, \code{verify(mock).method(...)}, \code{verify(mock, never())}, \code{assertThatThrownBy(...)}.
+\end{itemize}
+
+\subsection{The most important rule of the day}
+
+\warning{Do NOT put \code{@Transactional} on \code{reserve}. If you do, \code{reservationRepository.save()}
+only joins the outer transaction. The database error (for example the unique index on
+\code{action_id}) then appears when the method ends, after your \code{catch} block, and the Redis
+hold is never undone. Without the annotation, \code{save()} runs in its own transaction and
+commits before it returns, so the error happens inside your \code{try}.}
+
+\subsection{Changes to existing files}
+
+\begin{longtable}{@{}p{5.8cm}p{10.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{Change} \\
+\midrule
+\endhead
+\path{service/BudgetServiceImpl.java} & Replace the Day 1 \code{reserve} with the real flow below. \\
+\path{repository/ReservationRepository.java} & Add two JPQL queries (below). \\
+\path{service/BudgetRebuildService.java} (new, interface + impl) & \code{void rebuildAll()}. For every \code{Budget} row: \code{limit = totalLimit}, \code{reserved = sum(HELD estimated)}, \code{used = sum(COMMITTED actual)}, then \code{dao.init(...)}. \\
+\path{config/StartupConfig.java} (new) & \code{@Configuration} with a bean \code{ApplicationRunner} that calls \code{rebuildAll()} when the app starts. \\
+\bottomrule
+\end{longtable}
+
+\textbf{The real \code{reserve} flow}
+\begin{lstlisting}[style=plain]
+reserve(tenantId, request):
+    boolean ok = dao.reserve(tenantId, request.amount())
+    if (!ok) throw new BudgetExceededException(...)
+
+    try:
+        Reservation r = new Reservation(tenantId, request.actionId(), request.amount())
+        reservationRepository.save(r)          // own transaction, commits here
+        return toResponse(r)
+    catch (RuntimeException e):
+        dao.release(tenantId, request.amount())   // compensation: give the Redis hold back
+        throw e
+\end{lstlisting}
+
+\textbf{Repository queries}
+\begin{lstlisting}
+@Query("select coalesce(sum(r.estimatedAmount), 0) from Reservation r " +
+       "where r.tenantId = :tenantId and r.status = :status")
+long sumEstimated(@Param("tenantId") String tenantId, @Param("status") ReservationStatus status);
+
+@Query("select coalesce(sum(r.actualCost), 0) from Reservation r " +
+       "where r.tenantId = :tenantId and r.status = :status")
+long sumActual(@Param("tenantId") String tenantId, @Param("status") ReservationStatus status);
+\end{lstlisting}
+JPQL uses \emph{field} names (\code{tenantId}), not column names. \code{coalesce(..., 0)} turns
+``no rows'' into 0.
+
+\textbf{Startup runner}
+\begin{lstlisting}
+@Bean
+public ApplicationRunner rebuildRedisOnStartup(BudgetRebuildService rebuildService) {
+    return args -> rebuildService.rebuildAll();
+}
+\end{lstlisting}
+
+\subsection{Unit tests (you write)}
+
+File: \path{budget-service/src/test/java/com/agentgate/budget/service/BudgetServiceImplTest.java}.
+Same style as \path{PolicyServiceImplTest}: \code{@ExtendWith(MockitoExtension.class)},
+three \code{@Mock} fields (\code{BudgetRepository}, \code{ReservationRepository}, \code{BudgetRedisDao}),
+the service built with \code{new BudgetServiceImpl(...)} in \code{@BeforeEach}.
+
+\begin{longtable}{@{}p{7.8cm}p{9.3cm}@{}}
+\toprule
+\textbf{Test name} & \textbf{Arrange / Assert} \\
+\midrule
+\endhead
+\code{reserve_enoughBudget_savesHeldRow} & The DAO's \code{reserve} returns true. Assert the response status is \code{HELD}. Verify that \code{save} was called once and \code{release} was never called. \\
+\code{reserve_refused_throwsAndNeverSaves} & The DAO's \code{reserve} returns false. Use \code{assertThatThrownBy} and check the exception type is \code{BudgetExceededException}. Verify that \code{save} was never called. \\
+\code{reserve_databaseFails_releasesRedisHold} & The DAO's \code{reserve} returns true. \code{save} throws a \code{DataIntegrityViolationException}. The service call throws the same exception. Verify that \code{release} was called once with the same tenant and amount. \textbf{This is the important one.} \\
+\code{create_existingTenant_throws} & \code{existsById} returns true $\rightarrow$ \code{BudgetAlreadyExistsException}; \code{verify(dao, never()).init(...)}. \\
+\code{get_missingEverywhere_throwsNotFound} & \code{dao.read} returns an empty map, \code{findById} returns \code{Optional.empty()}. \\
+\bottomrule
+\end{longtable}
+
+Name the test methods exactly so you can run one with the command below.
+\begin{lstlisting}[style=shell]
+mvn -B -pl budget-service test -Dtest=BudgetServiceImplTest#reserve_databaseFails_releasesRedisHold
+\end{lstlisting}
+Remember the lesson of Week 1: every method needs \code{@Test}, and the run report must show the
+right count (\code{Tests run: 5}).
+
+\subsection{Commands and expected results}
+
+\begin{lstlisting}[style=shell]
+mvn -B -pl budget-service test
+# expect: Tests run: 5, Failures: 0
+
+# Manual check of the ledger (service running on 8082)
+Call POST http://localhost:8082/budgets @{ tenantId = "day2"; totalLimit = 100 }
+Call POST http://localhost:8082/budgets/day2/reserve @{ actionId = "d2-1"; amount = 40 }
+Call POST http://localhost:8082/budgets/day2/reserve @{ actionId = "d2-1"; amount = 40 }   # same actionId!
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "select tenant_id, action_id, estimated_amount, status from reservations where tenant_id='day2'"
+docker exec agentgate-redis redis-cli HGETALL budget:day2
+\end{lstlisting}
+
+\begin{longtable}{@{}p{6.6cm}p{10.0cm}@{}}
+\toprule
+\textbf{Step} & \textbf{Expected} \\
+\midrule
+\endhead
+First reserve (40) & 201, one \code{HELD} row in Postgres, \code{reserved 40} in Redis. \\
+Second reserve with the \emph{same} \code{actionId} & An error (the unique index rejects it; with your handler map \code{DataIntegrityViolationException} to 409). \\
+After the second call & Still one row, and Redis \code{reserved} is \textbf{40}, not 80. \textbf{The undo worked.} \\
+\bottomrule
+\end{longtable}
+
+\textbf{Test the rebuild:}
+\begin{lstlisting}[style=shell]
+docker exec agentgate-redis redis-cli FLUSHDB            # simulate a Redis crash that lost everything
+Call GET http://localhost:8082/budgets/day2              # falls back to Postgres: reserved is NOT yet 40 here
+# stop and start BudgetServiceApplication: the runner rebuilds Redis from Postgres
+docker exec agentgate-redis redis-cli HGETALL budget:day2   # expect reserved 40 again
+\end{lstlisting}
+
+\subsection{Common errors}
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Error} & \textbf{Cause and fix} \\
+\midrule
+\endhead
+Redis shows 80 after the duplicate & \code{@Transactional} is on \code{reserve} (see 2.2), or the \code{catch} only catches a specific exception. Catch \code{RuntimeException}. \\
+Duplicate gives a 500 with a stack trace & Add a handler for \code{DataIntegrityViolationException} in \code{GlobalExceptionHandler} that returns 409. \\
+\code{Schema-validation: wrong column type} & \code{status} is \code{VARCHAR}; the entity must have \code{@Enumerated(EnumType.STRING)}. Already done in your entity. \\
+Rebuild gives wrong numbers & Check the JPQL parameter names match the \code{@Param} names exactly. \\
+Mockito: \code{UnnecessaryStubbingException} & You stubbed something the code under test never calls. Remove the stub. \\
+\code{save} runs an extra \code{SELECT} & Normal. The id is assigned in the constructor, so Hibernate checks first. Not a bug. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo \code{mvn -pl budget-service test} shows 5 tests, 0 failures.
+  \item \todo Duplicate \code{actionId} leaves Redis \code{reserved} unchanged.
+  \item \todo After \code{FLUSHDB} and a restart, Redis is rebuilt.
+  \item \todo Committed: \code{git commit -m "budget-service: Postgres ledger, Redis undo, startup rebuild, unit tests"}.
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``Redis is the fast gate and Postgres is the truth. A winner writes a HELD row before the API
+answers. If that write fails, I undo the Redis reserve. If Redis restarts, I rebuild it from the
+HELD and COMMITTED rows.''}
+
+\subsection{Prompts for Claude}
+\begin{lstlisting}[style=plain]
+Review budget-service Day 2: BudgetServiceImpl.reserve, ReservationRepository queries,
+BudgetRebuildService and BudgetServiceImplTest. Don't change code. List problems first.
+Check: is there an @Transactional that breaks the undo? Does every test method have @Test?
+
+Explain with a tiny example (not my code): why does a try/catch around repository.save()
+not catch a commit error when the outer method is @Transactional?
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\section{Day 3 -- Saturday 21 November: the race test (the proof)}
+
+\textbf{Goal:} an automated test with real Postgres and real Redis that fires 200 parallel
+reserves at a budget of 100 and proves exactly 100 succeed and nothing is overspent.
+This test is the most important file of the project. \textbf{Time:} 4--5 hours.
+
+\subsection{Learn first (45 minutes)}
+\begin{itemize}
+  \item Testcontainers: starts real containers from your test and removes them afterwards.
+  \item \code{@ServiceConnection}: Spring Boot reads host and port from the container, so you do not set URLs by hand.
+  \item Java concurrency basics: \code{ExecutorService}, \code{CountDownLatch}, \code{AtomicInteger}, \code{Future}.
+\end{itemize}
+
+\subsection{Files}
+
+Folder: \path{budget-service/src/test/java/com/agentgate/budget/}
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{File} & \textbf{Content} \\
+\midrule
+\endhead
+\path{support/AbstractIntegrationTest.java} & Base class (code below). \\
+\path{ReservationRaceTest.java} & The race test and the undo test. \\
+\path{src/test/resources/application-test.yml} (optional) & \code{spring.datasource.hikari.maximum-pool-size: 30} so 200 threads do not wait too long for a connection. \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}
+@SpringBootTest
+@Testcontainers
+public abstract class AbstractIntegrationTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    @Container
+    @ServiceConnection(name = "redis")
+    static GenericContainer<?> redis =
+            new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+}
+\end{lstlisting}
+Flyway runs by itself on the empty Postgres container. The startup rebuild runner (Day 2)
+also runs, on an empty database, which is fine.
+
+\subsection{Test 1: the race}
+
+\textbf{Plan of the test (write the Java yourself):}
+\begin{enumerate}
+  \item Create a budget with a unique tenant id (\code{"race-" + UUID.randomUUID()}) and limit \textbf{100}.
+  \item Create a thread pool with 200 threads and a \code{CountDownLatch startGate(1)}.
+  \item Submit 200 tasks. Each task waits on \code{startGate.await()}, then calls \code{budgetService.reserve(tenant, new ReserveRequest("act-" + i, 1))}. Count \code{success} when it returns, and \code{refused} when it throws \code{BudgetExceededException}. Use \code{AtomicInteger}.
+  \item \code{startGate.countDown()} releases all threads at the same moment.
+  \item Shut down the pool and wait (\code{awaitTermination}, 60 s).
+  \item \textbf{Assert} \code{success == 100}, \code{refused == 100}.
+  \item \textbf{Assert} Redis: \code{redis.opsForHash().get("budget:" + tenant, "reserved")} equals \code{"100"}.
+  \item \textbf{Assert} Postgres: number of \code{HELD} rows for the tenant is 100 (add a repository method \code{countByTenantIdAndStatus}).
+\end{enumerate}
+
+\note{Why the \code{CountDownLatch}: creating threads one by one lets the first ones finish before
+the last ones start, which hides races. The latch makes all 200 threads start together.}
+
+\subsection{Test 2: the undo under real conditions}
+\begin{enumerate}
+  \item Create a budget (limit 100). Reserve 10 with \code{actionId "same"} $\rightarrow$ success.
+  \item Reserve 10 again with the same \code{actionId} $\rightarrow$ expect an exception.
+  \item Assert Redis \code{reserved} is \textbf{10}, not 20, and there is one \code{HELD} row.
+\end{enumerate}
+
+\subsection{Optional experiment: prove your test can fail}
+
+A test that never fails proves nothing. Do this once, then undo it:
+\begin{enumerate}
+  \item Temporarily replace the Lua call in \code{BudgetRedisDao.reserve} with three separate calls: \code{HGET limit}, \code{HGET used}, \code{HGET reserved}, a Java \code{if}, then \code{HINCRBY}.
+  \item Run the race test. It should \textbf{fail} (more than 100 successes). That is the overspend the project prevents.
+  \item Restore the Lua version and run again: green.
+\end{enumerate}
+Take a screenshot of the failing and passing runs for your README.
+
+\subsection{Commands}
+
+\begin{lstlisting}[style=shell]
+# Docker Desktop must be running. First run downloads nothing new (images exist), but starts 2 containers.
+mvn -B -pl budget-service test -Dtest=ReservationRaceTest
+
+# All budget tests
+mvn -B -pl budget-service test
+
+# Run the race test 5 times in a row to look for flakiness
+1..5 | ForEach-Object { mvn -q -B -pl budget-service test -Dtest=ReservationRaceTest; "run $_ exit=$LASTEXITCODE" }
+\end{lstlisting}
+
+Expected: \code{Tests run: 2, Failures: 0} for the class, and all 5 runs have exit code 0.
+
+\subsection{Common errors}
+
+\begin{longtable}{@{}p{7.2cm}p{9.4cm}@{}}
+\toprule
+\textbf{Error} & \textbf{Cause and fix} \\
+\midrule
+\endhead
+\code{Could not find a valid Docker environment} & Docker Desktop is not running. Start it and wait until it is ready. \\
+Docker API version too old (minimum 1.44) & Your Docker Engine is version 29, which can be newer than the Testcontainers version Spring Boot manages. Fix A: create the file \path{budget-service/src/test/resources/docker-java.properties} with one line: \code{api.version=1.44}. Fix B: in the parent \path{pom.xml}, inside the properties block, add a property named \code{testcontainers.version} with the value 1.21.4 (or newer), then run again. \\
+Test hangs for a long time & Connection pool too small. Set \code{hikari.maximum-pool-size} to 30 in the test config. \\
+\code{success} is 100 but \code{refused} is less than 100 & Some tasks threw another exception. Print the exception types: a connection timeout is not a refusal. \\
+Test passes alone but fails with the others & The tests share containers and data. Use a unique tenant id in every test. \\
+Port conflicts & Testcontainers uses random ports, so it does not clash with your compose containers or wedmatch. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo Race test passes 5 times in a row.
+  \item \todo Undo test passes.
+  \item \todo (Optional) You saw the test fail with the non-atomic version.
+  \item \todo Committed: \code{git commit -m "budget-service: race test (200 threads, exactly 100 succeed) and undo test"}.
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``I proved it with a test: 200 threads reserve 1 token each on a budget of 100, using real
+Postgres and Redis. Exactly 100 succeed, Redis shows 100 reserved, and Postgres has 100 HELD
+rows. When I replaced the Lua script with separate reads and writes, the same test overspent.''}
+
+\subsection{Prompts for Claude}
+\begin{lstlisting}[style=plain]
+Review my ReservationRaceTest and AbstractIntegrationTest. Don't change code.
+Is the test really concurrent (latch)? Could it pass by luck? Is the assertion on Postgres and
+Redis both there? Is any test sharing data with another?
+
+Testcontainers fails with: <paste error>. My Docker Engine is version 29. Give a hint.
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\section{Day 4 -- Sunday 22 November: idempotency (\texttt{@Idempotent})}
+
+\textbf{Goal:} sending the same \code{Idempotency-Key} twice changes the budget only once. Two equal
+requests 2 ms apart do not both run. \textbf{Time:} 4--5 hours. This is a ``write it yourself'' file
+for interviews: be able to explain every line.
+
+\subsection{Learn first (45 minutes)}
+\begin{itemize}
+  \item Spring AOP: aspect, pointcut, advice, \code{@Around}, \code{ProceedingJoinPoint}. A proxy wraps your bean (same mechanism as \code{@Transactional}).
+  \item Redis \code{SET key value NX EX seconds}: set only if the key does not exist, with an expiry. In Spring: \code{setIfAbsent(key, value, Duration)}.
+  \item Why idempotency matters: networks retry. A client that did not get an answer sends the request again.
+\end{itemize}
+
+\subsection{The algorithm}
+
+\begin{enumerate}
+  \item Read the header \code{Idempotency-Key}. Missing $\rightarrow$ 400.
+  \item \code{boolean first = redis.setIfAbsent("idem:" + key, "IN_PROGRESS", Duration.ofSeconds(30))}.
+  \item If \textbf{not} first: read the value.
+    \begin{itemize}
+      \item \code{IN_PROGRESS} $\rightarrow$ throw \code{IdempotencyConflictException} (409): ``the same request is still running''.
+      \item otherwise it is the saved JSON of the first answer $\rightarrow$ deserialize and \textbf{return it} without running the method.
+    \end{itemize}
+  \item If first: \code{try { Object result = pjp.proceed(); }} then save the JSON of \code{result} under the same key with a 24 hour expiry, and return it.
+  \item \code{catch (Throwable t)}: \textbf{delete the key} so the client can retry, then rethrow.
+\end{enumerate}
+
+\subsection{Files}
+
+\begin{longtable}{@{}p{7.0cm}p{9.6cm}@{}}
+\toprule
+\textbf{File} & \textbf{Content} \\
+\midrule
+\endhead
+\path{common/src/main/java/com/agentgate/common/idempotency/Idempotent.java} & Annotation. \code{@Target(ElementType.METHOD)}, \code{@Retention(RetentionPolicy.RUNTIME)}. Attributes: \code{long lockSeconds() default 30}, \code{long ttlSeconds() default 86400}. \\
+\path{common/.../idempotency/IdempotencyConflictException.java} & \code{extends RuntimeException}. \\
+\path{common/.../idempotency/MissingIdempotencyKeyException.java} & \code{extends RuntimeException}. \\
+\path{common/.../idempotency/IdempotencyAspect.java} & \code{@Aspect @Component}. Constructor: \code{StringRedisTemplate}, \code{ObjectMapper}. One \code{@Around("@annotation(idempotent)")} method. \\
+\path{budget-service/.../BudgetServiceApplication.java} & Change to \code{@SpringBootApplication(scanBasePackages = {"com.agentgate.budget", "com.agentgate.common"})} so Spring finds the aspect in \code{common}. \\
+\path{budget-service/.../controller/BudgetController.java} & Put \code{@Idempotent} on the \code{reserve} method. \\
+\path{budget-service/.../exception/GlobalExceptionHandler.java} & Add: \code{IdempotencyConflictException} $\rightarrow$ 409, \code{MissingIdempotencyKeyException} $\rightarrow$ 400. \\
+\bottomrule
+\end{longtable}
+
+\subsection{API details you need}
+
+\begin{lstlisting}
+// 1) Read the HTTP header inside an aspect (no HttpServletRequest parameter available)
+ServletRequestAttributes attrs =
+        (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+String key = attrs.getRequest().getHeader("Idempotency-Key");
+
+// 2) The return type of the intercepted method (to turn saved JSON back into an object)
+MethodSignature signature = (MethodSignature) pjp.getSignature();
+Class<?> returnType = signature.getReturnType();
+
+// 3) Redis
+Boolean first = redis.opsForValue().setIfAbsent(redisKey, "IN_PROGRESS", Duration.ofSeconds(30));
+String saved  = redis.opsForValue().get(redisKey);
+redis.opsForValue().set(redisKey, json, Duration.ofSeconds(86400));
+redis.delete(redisKey);
+
+// 4) JSON
+String json = objectMapper.writeValueAsString(result);
+Object again = objectMapper.readValue(saved, returnType);
+\end{lstlisting}
+
+\warning{The controller method must return the DTO directly (\code{ReserveResponse}) with
+\code{@ResponseStatus}, not a \code{ResponseEntity}. A record such as \code{ReserveResponse} can be written
+and read by Jackson. Also: the aspect sees the \emph{controller} method, so its saved response
+includes the \code{UUID} of the first reservation. The second call returns the same UUID.}
+
+\subsection{Existing tests need the header}
+After this day the reserve endpoint demands \code{Idempotency-Key}. Your race test calls the
+\emph{service} directly (not the controller), so it does not need the header and keeps working.
+
+\subsection{Tests (file IdempotencyTest, extends AbstractIntegrationTest)}
+
+Use \code{@AutoConfigureMockMvc} and \code{MockMvc} (inject it with \code{@Autowired} in the test class,
+which is fine in tests).
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Test} & \textbf{Steps and assertions} \\
+\midrule
+\endhead
+\code{sameKeyTwice_changesBudgetOnce} & Create budget (100). POST reserve (amount 30) with key \code{k1}. POST again with key \code{k1}. Both return 201 and the \textbf{same} \code{reservationId}. Redis \code{reserved} is \textbf{30}. One \code{HELD} row. \\
+\code{differentKeys_changeBudgetTwice} & Keys \code{k1}, \code{k2} with different action ids $\rightarrow$ \code{reserved} 60. \\
+\code{missingKey_returns400} & No header $\rightarrow$ 400. \\
+\code{failedRequest_deletesKey} & Budget 10, reserve 50 with key \code{k3} $\rightarrow$ 409. Then \code{redis.hasKey("idem:k3")} is \textbf{false}, so the client may retry. \\
+\code{sameKeyAtTheSameTime_runsOnce} & Two threads send key \code{k4} together. At least one gets 201. \code{reserved} equals one amount, never two. (Optional but a strong demo: one thread may get 409 ``in progress''.) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Commands}
+
+\begin{lstlisting}[style=shell]
+mvn -q -B install -pl common -DskipTests        # common changed
+mvn -B -pl budget-service test
+
+# Manual check
+Call POST http://localhost:8082/budgets @{ tenantId = "idem1"; totalLimit = 100 }
+Call POST http://localhost:8082/budgets/idem1/reserve @{ actionId = "i-1"; amount = 30 } @{ "Idempotency-Key" = "demo-1" }
+Call POST http://localhost:8082/budgets/idem1/reserve @{ actionId = "i-1"; amount = 30 } @{ "Idempotency-Key" = "demo-1" }
+docker exec agentgate-redis redis-cli HGET budget:idem1 reserved     # 30
+docker exec agentgate-redis redis-cli TTL idem:demo-1                 # close to 86400
+\end{lstlisting}
+
+\subsection{Common errors}
+
+\begin{longtable}{@{}p{7.2cm}p{9.4cm}@{}}
+\toprule
+\textbf{Error} & \textbf{Cause and fix} \\
+\midrule
+\endhead
+The aspect never runs & The annotation is on a method the proxy cannot intercept, the aspect class is not scanned (check \code{scanBasePackages}), or \code{spring-boot-starter-aop} is missing from \code{budget-service}. It is in your POM already. \\
+\code{NoClassDefFoundError: ...ServletRequestAttributes} in budget & \code{common} marks web as optional. \code{budget-service} has \code{spring-boot-starter-web} itself, so it is available. Re-install \code{common}. \\
+\code{budget-service} cannot see the new classes & You did not run \code{mvn install -pl common}. \\
+Second call returns 409 instead of the saved answer & The first call never saved \code{COMPLETED}: check the order (proceed, then save, then return) and the TTL. \\
+\code{JsonMappingException} reading saved JSON & Return type is not a record or has no usable constructor. Keep DTOs as records. \\
+Key stays \code{IN_PROGRESS} forever & You forgot to delete it in the \code{catch}. The 30 s expiry is the safety net. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo 5 idempotency tests pass, race test still passes.
+  \item \todo Manual calls show the same reservation id and \code{reserved 30}.
+  \item \todo Committed: \code{git commit -m "common: @Idempotent aspect (Redis SET NX); budget reserve is idempotent"}.
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``Reserve needs an Idempotency-Key. The aspect does SET NX with a 30 second lock. A duplicate
+while the first is running gets 409. After success I store the response for 24 hours, so a retry
+gets the same answer. If the method fails, I delete the key so the client can try again.''}
+
+\subsection{Prompts for Claude}
+\begin{lstlisting}[style=plain]
+Review common/src/main/java/com/agentgate/common/idempotency (annotation + aspect) and
+IdempotencyTest. Don't change code. Look for: race conditions, a key that is never deleted,
+a return type problem with Jackson, and anything that breaks when the method throws.
+
+Explain with a tiny example (not my code): how does @Around work and why does a call to
+another method in the same class skip the aspect?
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\section{Day 5 -- Monday 23 November: Orchestrator v1}
+
+\textbf{Goal:} \code{POST /actions} on port 8083 runs one agent action from start to end:
+save, ask Policy, reserve in Budget, run a fake tool, store the final status.
+\code{GET /actions/{id}} shows the status. \textbf{Time:} 5 hours (the biggest day).
+
+\subsection{Learn first (45 minutes)}
+\begin{itemize}
+  \item \code{RestClient} (Spring 6.1+): \code{get()/post()}, \code{uri()}, \code{body()}, \code{retrieve()}, \code{body(Class)}. A 4xx answer throws \code{HttpClientErrorException}.
+  \item Why you must not keep a database transaction open while waiting for an HTTP call.
+  \item The Strategy pattern (the tool modes) and the State pattern (the action status).
+\end{itemize}
+
+\subsection{Setup (already prepared for you)}
+\begin{itemize}
+  \item POM has the Spring Boot plugin. Flyway \path{V1__create_orchestrator_tables.sql} exists (\code{actions}, \code{outbox}).
+  \item You write: the app class and \path{application.yml}.
+\end{itemize}
+
+\begin{lstlisting}[style=plain]
+# orchestrator-service/src/main/resources/application.yml  (the values you need)
+server.port: 8083
+spring.application.name: orchestrator-service
+spring.datasource.url: jdbc:postgresql://localhost:5433/orchestrator_db
+spring.datasource.username: agentgate
+spring.datasource.password: agentgate
+spring.jpa.hibernate.ddl-auto: validate
+agentgate.policy.base-url: http://localhost:8081
+agentgate.budget.base-url: http://localhost:8082
+# write it as nested YAML, not as flat keys
+\end{lstlisting}
+
+\subsection{Files}
+
+Package root: \path{orchestrator-service/src/main/java/com/agentgate/orchestrator/}
+
+\begin{longtable}{@{}p{6.8cm}p{9.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{What it must contain} \\
+\midrule
+\endhead
+\path{OrchestratorServiceApplication.java} & \code{@SpringBootApplication} + \code{main}. \\
+\path{entity/ActionStatus.java} & Enum: \code{STARTED, COMPLETED, FAILED, DENIED, NO_BUDGET}. \\
+\path{entity/Action.java} & Maps \code{actions}. Fields: \code{UUID id}, \code{tenantId}, \code{agentId}, \code{tool}, \code{Map<String,Object> input} (\code{@JdbcTypeCode(SqlTypes.JSON)}), \code{ActionStatus status}, \code{UUID reservationId}, \code{long estimatedCost}, \code{Long actualCost}, \code{String failureReason}, \code{Instant createdAt}, \code{Instant updatedAt}. Constructor creates the id, status \code{STARTED}, both timestamps. State methods instead of setters: \code{markDenied()}, \code{markNoBudget()}, \code{markReserved(UUID reservationId)}, \code{markCompleted(long actualCost)}, \code{markFailed(String reason)}; each updates \code{updatedAt}. \\
+\path{repository/ActionRepository.java} & \code{JpaRepository<Action, UUID>}. \\
+\path{dto/CreateActionRequest.java} & Record: \code{@NotBlank tenantId, agentId, tool}, \code{@Positive long estimatedCost}, \code{Map<String,Object> input} (may be null). \\
+\path{dto/ActionResponse.java} & Record: \code{UUID id, String tenantId, String agentId, String tool, String status, Long actualCost, String failureReason, Instant createdAt}. \\
+\path{client/dto/CheckRequest.java}, \path{CheckResponse.java} & Copies of the Policy records (decision D11). \\
+\path{client/dto/ReserveRequest.java}, \path{ReserveResponse.java} & Copies of the Budget records. \\
+\path{client/PolicyClient.java} & \code{@Component}. Uses a \code{RestClient} with base URL \code{agentgate.policy.base-url}. \code{boolean isAllowed(tenant, agent, tool)}. \\
+\path{client/BudgetClient.java} & \code{@Component}. \code{Optional<ReserveResponse> reserve(tenantId, actionId, amount)}: sends the header \code{Idempotency-Key} = actionId. Catches \code{HttpClientErrorException.Conflict} and returns \code{Optional.empty()} (no budget). \\
+\path{config/RestClientConfig.java} & Two \code{RestClient} beans built from the injected \code{RestClient.Builder} with the two base URLs. \\
+\path{tool/ToolRunner.java} & Interface: \code{ToolResult run(Action action)}. \\
+\path{tool/ToolResult.java} & Record: \code{long realCost}. \\
+\path{tool/ToolFailedException.java} & \code{extends RuntimeException}. \\
+\path{tool/FakeToolRunner.java} & Implements \code{ToolRunner}. Reads \code{input.get("simulate")}: none $\rightarrow$ sleep 200 ms, cost = estimate; \code{VARIABLE_COST} $\rightarrow$ cost = random 50--100\% of the estimate; \code{SLOW_3S} $\rightarrow$ sleep 3000 ms; \code{HTTP_500} $\rightarrow$ throw \code{ToolFailedException}. \\
+\path{service/ActionService.java} & Interface: \code{ActionResponse start(CreateActionRequest)}, \code{ActionResponse get(UUID id)}. \\
+\path{service/ActionServiceImpl.java} & The facade. Flow in 5.4. \\
+\path{service/ActionStateService.java} (+ Impl) & Small \code{@Service} with \code{@Transactional} methods that load an action, apply one state change and save it. Used by \code{ActionServiceImpl}. See the warning below. \\
+\path{controller/ActionController.java} & \code{POST /actions} (201) and \code{GET /actions/{id}} (200). \\
+\path{exception/ActionNotFoundException.java} & $\rightarrow$ 404. \\
+\path{exception/GlobalExceptionHandler.java} & Copy from budget: validation 400, not found 404. \\
+\bottomrule
+\end{longtable}
+
+\warning{Why \code{ActionStateService} is a separate bean: \code{ActionServiceImpl.start} must NOT be one big
+\code{@Transactional} method, because it waits on HTTP calls (slow, can fail) and the database
+connection would stay locked. Instead each state change is a short transaction. If you put these
+methods in the same class and call them with \code{this.method()}, \code{@Transactional} is ignored
+(the self-invocation trap). A second bean avoids that.}
+
+\subsection{The flow in \texttt{ActionServiceImpl.start}}
+
+\begin{lstlisting}[style=plain]
+start(request):
+  1. action = stateService.create(request)                   // STARTED, saved
+  2. allowed = policyClient.isAllowed(tenant, agent, tool)
+       if !allowed:  stateService.markDenied(id);  return response
+  3. reservation = budgetClient.reserve(tenant, id.toString(), request.estimatedCost())
+       if reservation is empty:  stateService.markNoBudget(id);  return response
+     stateService.markReserved(id, reservation.reservationId())
+  4. try:
+         result = toolRunner.run(action)
+         actual = min(result.realCost(), request.estimatedCost())   // decision D15
+         if result.realCost() > estimate: log a warning
+         stateService.markCompleted(id, actual)
+     catch ToolFailedException e:
+         stateService.markFailed(id, e.getMessage())
+  5. return response (reload from the database)
+\end{lstlisting}
+
+At this point the reservation stays \code{HELD} after \code{COMPLETED} or \code{FAILED}. That is expected
+in v1: turning it into used or refunded needs Kafka (next week). The cleanup job will free it
+after 5 minutes later.
+
+\subsection{Unit tests (you write)}
+
+File: \path{orchestrator-service/src/test/java/com/agentgate/orchestrator/service/ActionServiceImplTest.java}.
+Mock \code{PolicyClient}, \code{BudgetClient}, \code{ToolRunner}, \code{ActionStateService}.
+
+\begin{longtable}{@{}p{7.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Test} & \textbf{Assert} \\
+\midrule
+\endhead
+\code{start_policyDenies_marksDenied} & Policy says no. Verify that the budget client was never called and the state service got \code{markDenied}. \\
+\code{start_noBudget_marksNoBudget} & The budget client returns an empty optional. Verify that the tool runner was never called. \\
+\code{start_toolFails_marksFailed} & \code{toolRunner.run} throws \code{ToolFailedException}. \code{verify(stateService).markFailed(...)}. \\
+\code{start_happyPath_completes} & Tool cost 32, estimate 50 $\rightarrow$ \code{markCompleted(id, 32)}. \\
+\code{start_costAboveEstimate_capped} & Tool cost 80, estimate 50 $\rightarrow$ \code{markCompleted(id, 50)}. \\
+\bottomrule
+\end{longtable}
+
+\subsection{End-to-end manual test}
+
+Start three services in IntelliJ: Policy (8081), Budget (8082), Orchestrator (8083).
+Containers must be running.
+
+\begin{lstlisting}[style=shell]
+# 1. Give the agent permission
+Call POST http://localhost:8081/policies @{ tenantId="e2e"; agentId="bot"; tool="send_email"; effect="ALLOW" }
+# 2. Give the tenant a budget
+Call POST http://localhost:8082/budgets @{ tenantId="e2e"; totalLimit=120 }
+# 3. Run actions
+Call POST http://localhost:8083/actions @{ tenantId="e2e"; agentId="bot"; tool="send_email"; estimatedCost=50 }
+Call POST http://localhost:8083/actions @{ tenantId="e2e"; agentId="bot"; tool="send_email"; estimatedCost=50; input=@{ simulate="VARIABLE_COST" } }
+Call POST http://localhost:8083/actions @{ tenantId="e2e"; agentId="bot"; tool="send_email"; estimatedCost=50; input=@{ simulate="HTTP_500" } }
+Call POST http://localhost:8083/actions @{ tenantId="e2e"; agentId="bot"; tool="delete_data"; estimatedCost=10 }
+# 4. Look at the result
+Call GET  http://localhost:8082/budgets/e2e
+docker exec agentgate-postgres psql -U agentgate -d orchestrator_db -c "select tool,status,estimated_cost,actual_cost,failure_reason from actions order by created_at"
+docker exec agentgate-postgres psql -U agentgate -d budget_db -c "select action_id,status,estimated_amount from reservations where tenant_id='e2e'"
+\end{lstlisting}
+
+\begin{longtable}{@{}p{7.6cm}p{9.0cm}@{}}
+\toprule
+\textbf{Request} & \textbf{Expected status} \\
+\midrule
+\endhead
+send\_email, estimate 50 & \code{COMPLETED}, actual cost 50 \\
+send\_email with \code{VARIABLE_COST} & \code{COMPLETED}, actual cost between 25 and 50 \\
+send\_email with \code{HTTP_500} & \code{FAILED}, with a failure reason. Budget left: 120 - 50 - 50 = 20 free, so this one (50) is \textbf{NO\_BUDGET} if the first two used 100. Change the limit to 300 to see \code{FAILED}. \\
+\code{delete_data} (no policy) & \code{DENIED}, and \textbf{no} reservation row for it \\
+\bottomrule
+\end{longtable}
+
+\subsection{Common errors}
+
+\begin{longtable}{@{}p{7.2cm}p{9.4cm}@{}}
+\toprule
+\textbf{Error} & \textbf{Cause and fix} \\
+\midrule
+\endhead
+\code{Connection refused: localhost:8081} & Policy or Budget service is not running. \\
+Budget answers 400 ``missing Idempotency-Key'' & The \code{BudgetClient} must send the header (use the action id). \\
+\code{HttpClientErrorException$Conflict} escapes & Catch it in \code{BudgetClient} and return an empty optional. \\
+\code{Schema-validation: wrong column type [input]} & Missing \code{@JdbcTypeCode(SqlTypes.JSON)} on the map field. \\
+Status stays \code{STARTED} & \code{@Transactional} ignored (self-invocation) or an exception was swallowed before the state change. \\
+Kafka warnings in the log & The orchestrator POM includes \code{spring-kafka} but nothing uses it yet. Warnings are fine; the app starts. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo 5 unit tests pass in \code{orchestrator-service}.
+  \item \todo The four end-to-end cases give the expected statuses.
+  \item \todo \code{GET /actions/{id}} returns the stored status; an unknown id gives 404.
+  \item \todo Committed in two or three small commits (entities, clients, service + controller).
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``The Orchestrator is the facade for one action: it saves STARTED, asks Policy, reserves budget,
+runs the tool, and stores the final status. I do not hold a database transaction while waiting
+for HTTP calls. Every state change is its own short transaction.''}
+
+\subsection{Prompts for Claude}
+\begin{lstlisting}[style=plain]
+Review orchestrator-service Day 5: ActionServiceImpl, ActionStateService, BudgetClient and
+ActionServiceImplTest. Don't change code. Look at: transaction boundaries (is a transaction
+open during an HTTP call?), the self-invocation trap, the 409 handling, and the layer rules.
+
+Give me a hint (not the answer) for: how do I turn HttpClientErrorException.Conflict into an empty Optional?
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\section{Day 6 -- Tuesday 24 November: outbox rows, end-to-end script, README, cleanup}
+
+\textbf{Goal:} the Orchestrator records its events in the \code{outbox} table in the same
+transaction as the final status (the Transactional Outbox, without the poller yet). One script
+proves the whole flow. The README has a first version. Everything is pushed.
+\textbf{Time:} 4--5 hours.
+
+\subsection{Outbox rows (part A, about 2 hours)}
+
+The table already exists. Add (you write):
+
+\begin{longtable}{@{}p{6.8cm}p{9.8cm}@{}}
+\toprule
+\textbf{File} & \textbf{Content} \\
+\midrule
+\endhead
+\path{entity/OutboxEvent.java} & Maps \code{outbox}: \code{UUID id}, \code{UUID aggregateId}, \code{String tenantId}, \code{String eventType}, \code{String payload} (JSON text, use \code{@JdbcTypeCode(SqlTypes.JSON)}), \code{Instant createdAt}, \code{Instant sentAt} (null = not sent). \\
+\path{repository/OutboxRepository.java} & \code{JpaRepository<OutboxEvent, UUID>}. \\
+\path{ActionStateService} (change) & \code{markCompleted} and \code{markFailed} now save the action \textbf{and} an \code{OutboxEvent} in the \textbf{same} \code{@Transactional} method. This is the whole point of the pattern. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Event format} (from the plan: \code{eventId}, \code{eventType}, \code{occurredAt}, \code{payload}):
+\begin{lstlisting}[style=plain]
+eventType: ActionCompleted
+payload:   { "actionId": "...", "tenantId": "e2e", "reservationId": "...", "realCost": 32 }
+
+eventType: ActionFailed
+payload:   { "actionId": "...", "tenantId": "e2e", "reservationId": "...", "reason": "tool failed" }
+\end{lstlisting}
+Build the payload with a \code{Map} and \code{ObjectMapper.writeValueAsString}. The \code{tenantId}
+column becomes the Kafka message key later (decision: events of one tenant stay in order).
+
+\textbf{Test:} after a \code{COMPLETED} action there is exactly one outbox row with \code{sent_at} null:
+\begin{lstlisting}[style=shell]
+docker exec agentgate-postgres psql -U agentgate -d orchestrator_db -c "select event_type, tenant_id, sent_at, left(payload::text,80) from outbox order by created_at"
+\end{lstlisting}
+A \code{DENIED} or \code{NO_BUDGET} action writes \textbf{no} event (nothing was reserved, nothing to commit or refund).
+
+\subsection{End-to-end script (part B, 45 minutes)}
+
+Create \path{scripts/e2e.ps1}. It checks results automatically, so you can run it before every push.
+
+\begin{lstlisting}[style=shell]
+# scripts/e2e.ps1 -- requires Policy 8081, Budget 8082, Orchestrator 8083 and the containers running
+$ErrorActionPreference = "Stop"
+$t = "e2e-" + (Get-Random)
+
+function Post($url, $body, $headers = @{}) {
+    $r = Invoke-WebRequest -Method Post -Uri $url -ContentType "application/json" `
+         -Body ($body | ConvertTo-Json -Depth 5) -Headers $headers -SkipHttpErrorCheck
+    $text = if ($r.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($r.Content) } else { $r.Content }
+    [pscustomobject]@{ Status = [int]$r.StatusCode; Body = ($text | ConvertFrom-Json) }
+}
+function Check($name, $ok) { if ($ok) { "PASS  $name" } else { "FAIL  $name"; $script:failed = $true } }
+
+Post "http://localhost:8081/policies" @{ tenantId=$t; agentId="bot"; tool="send_email"; effect="ALLOW" } | Out-Null
+Post "http://localhost:8082/budgets"  @{ tenantId=$t; totalLimit=100 } | Out-Null
+
+$a1 = Post "http://localhost:8083/actions" @{ tenantId=$t; agentId="bot"; tool="send_email"; estimatedCost=50 }
+Check "action 1 completes"     ($a1.Body.status -eq "COMPLETED")
+$a2 = Post "http://localhost:8083/actions" @{ tenantId=$t; agentId="bot"; tool="send_email"; estimatedCost=50 }
+Check "action 2 completes"     ($a2.Body.status -eq "COMPLETED")
+$a3 = Post "http://localhost:8083/actions" @{ tenantId=$t; agentId="bot"; tool="send_email"; estimatedCost=50 }
+Check "action 3 has no budget" ($a3.Body.status -eq "NO_BUDGET")
+$a4 = Post "http://localhost:8083/actions" @{ tenantId=$t; agentId="bot"; tool="delete_data"; estimatedCost=10 }
+Check "action 4 is denied"     ($a4.Body.status -eq "DENIED")
+
+$b = Invoke-RestMethod "http://localhost:8082/budgets/$t"
+Check "reserved is 100 (never over the limit)" ($b.reserved -le 100 -and $b.reserved -eq 100)
+
+if ($script:failed) { "SOME CHECKS FAILED"; exit 1 } else { "ALL CHECKS PASSED" }
+\end{lstlisting}
+
+Run it with \texttt{.\textbackslash scripts\textbackslash e2e.ps1}. Expected last line: \code{ALL CHECKS PASSED}.
+
+\subsection{Clean-up and checks (part C, 45 minutes)}
+\begin{itemize}[label={}]
+  \item \todo Remove unused imports and stray IntelliJ auto-imports (earlier ones like \code{ConditionalOnEnabledLoggingExport} came from auto-complete).
+  \item \todo Check for typos in names: \code{tenent}, \code{tennat}. Search the whole project for them.
+  \item \todo No \code{@Autowired} on fields in main code. Search for it.
+  \item \todo No entity is returned from a controller.
+  \item \todo \code{mvn -B test} at the root: all tests green.
+  \item \todo \code{git status} shows no stray files. \path{.env} and \path{CLAUDE.md} are ignored on purpose.
+\end{itemize}
+
+\begin{lstlisting}[style=shell]
+mvn -B test
+git grep -n "tenent\|tennat"
+git grep -n "@Autowired" -- "*/src/main/*"
+\end{lstlisting}
+
+\subsection{First README (part D, 45 minutes)}
+
+Create \path{README.md} in the project root. Keep it to one screen first, polish it later.
+
+\begin{enumerate}
+  \item Title, one-sentence story: \emph{``A secure gateway for AI agents in Spring Boot. 1,000 agents can spend the same budget at the same time, and it never overspends.''}
+  \item The architecture diagram as Mermaid (starter below).
+  \item ``What is built'': Policy, Budget, Orchestrator, with one line each. Be honest: Auth and Gateway are planned.
+  \item ``Proof'': the race test result (200 threads, exactly 100 succeed) with the screenshot from Day 3.
+  \item ``Run it'': the commands (clone, \code{docker compose up -d}, three services, \code{scripts/e2e.ps1}).
+  \item ``Design decisions'': link to \path{docs/plan.md} and the decision list of this document (D2--D6).
+  \item ``What I would do next'': Kafka commit/refund, cleanup job, Auth with token exchange, Gateway rate limit, k6, Grafana.
+\end{enumerate}
+
+\begin{lstlisting}[style=plain]
+```mermaid
+flowchart LR
+  Agent --> Orchestrator
+  Orchestrator -->|REST| Policy
+  Orchestrator -->|REST: reserve| Budget
+  Budget --> Redis[(Redis: fast gate)]
+  Budget --> PG1[(Postgres: truth)]
+  Orchestrator --> PG2[(Postgres: actions + outbox)]
+  Policy --> PG3[(Postgres: policies)]
+```
+\end{lstlisting}
+
+\subsection{Final push (15 minutes)}
+
+\begin{lstlisting}[style=shell]
+git status
+git add .
+git commit -m "orchestrator: outbox rows, e2e script, README draft"
+git push
+\end{lstlisting}
+
+\subsection{Done when}
+\begin{itemize}[label={}]
+  \item \todo \code{scripts/e2e.ps1} ends with \code{ALL CHECKS PASSED}.
+  \item \todo \code{mvn -B test} is green for all modules.
+  \item \todo Outbox rows appear for completed and failed actions only.
+  \item \todo README draft is pushed.
+\end{itemize}
+
+\subsection{Interview answer}
+\emph{``When an action finishes, I update its status and insert the event into an outbox table in
+one database transaction. A poller will publish it to Kafka later. So even if Kafka is down at that
+moment, the event is not lost.''}
+
+\subsection{Prompts for Claude}
+\begin{lstlisting}[style=plain]
+Review the whole project against docs/plan.md and the six-day plan. Don't change code.
+List: (1) layer-rule violations, (2) bugs, (3) missing tests, (4) what blocks the Kafka week.
+
+Next I want to do Week 5 (outbox poller with FOR UPDATE SKIP LOCKED, Kafka listener in
+budget-service for commit and refund, processed_events). Give me a short step-by-step plan.
+Remember: Budget and Orchestrator logic are mine to write; give hints and review.
+\end{lstlisting}
+
+\newpage
+% =====================================================================
+\appendix
+\section{API reference (what exists after Day 6)}
+
+\begin{longtable}{@{}p{1.8cm}p{5.6cm}p{9.2cm}@{}}
+\toprule
+\textbf{Service} & \textbf{Endpoint} & \textbf{Request $\rightarrow$ response} \\
+\midrule
+\endhead
+Policy 8081 & \code{POST /policies} & \code{{tenantId, agentId, tool, effect, conditions?}} $\rightarrow$ 201 policy \\
+Policy & \code{GET /policies} & 200 list \\
+Policy & \code{POST /policies/check} & \code{{tenantId, agentId, tool}} $\rightarrow$ \code{{allowed, reason}} \\
+Budget 8082 & \code{POST /budgets} & \code{{tenantId, totalLimit}} $\rightarrow$ 201 \code{{tenantId, totalLimit, used, reserved, available}}; 409 if it exists \\
+Budget & \code{GET /budgets/{tenantId}} & 200 numbers from Redis (fallback Postgres); 404 if unknown \\
+Budget & \code{POST /budgets/{tenantId}/reserve} & header \code{Idempotency-Key}; \code{{actionId, amount}} $\rightarrow$ 201 \code{{reservationId, tenantId, actionId, amount, status, expiresAt}}; 409 no budget or in progress; 400 invalid or missing key \\
+Orchestrator 8083 & \code{POST /actions} & \code{{tenantId, agentId, tool, estimatedCost, input?}} $\rightarrow$ 201 \code{{id, status, actualCost, ...}} \\
+Orchestrator & \code{GET /actions/{id}} & 200 or 404 \\
+\bottomrule
+\end{longtable}
+
+Swagger UI (springdoc) is in the Policy, Budget and Orchestrator POMs:
+\code{http://localhost:8081/swagger-ui.html}, \code{8082}, \code{8083}.
+
+\section{Data reference}
+
+\textbf{Redis keys}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Key} & \textbf{Type} & \textbf{Content} \\
+\midrule
+\code{budget:{tenantId}} & hash & \code{limit}, \code{used}, \code{reserved} (all integers as text) \\
+\code{idem:{key}} & string & \code{IN_PROGRESS} (30 s) then the saved JSON (24 h) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Reservation status moves}
+\begin{center}
+\code{HELD} $\rightarrow$ \code{COMMITTED} (action completed) \quad|\quad \code{HELD} $\rightarrow$ \code{REFUNDED} (action failed) \quad|\quad \code{HELD} $\rightarrow$ \code{EXPIRED} (cleanup job)
+\end{center}
+
+\textbf{Action status moves}
+\begin{center}
+\code{STARTED} $\rightarrow$ \code{DENIED} \quad|\quad \code{STARTED} $\rightarrow$ \code{NO_BUDGET} \quad|\quad \code{STARTED} $\rightarrow$ \code{COMPLETED} \quad|\quad \code{STARTED} $\rightarrow$ \code{FAILED}
+\end{center}
+
+\textbf{Safety nets you already have}
+\begin{itemize}
+  \item Lua script: atomic check and reserve.
+  \item Unique index \code{uq_reservations_action}: one reservation per action.
+  \item Database \code{CHECK (used + reserved <= total_limit)} on \code{budgets}. (It guards the Postgres row; under decision D3 the Redis gate does the live work.)
+  \item Idempotency key: retries do not repeat work.
+  \item Rebuild at startup: Redis can be recovered from Postgres.
+\end{itemize}
+
+\section{Troubleshooting table}
+
+\begin{longtable}{@{}p{6.8cm}p{9.8cm}@{}}
+\toprule
+\textbf{Symptom} & \textbf{What to check} \\
+\midrule
+\endhead
+\code{Port 808x was already in use} & A second copy is running (IntelliJ and terminal). Stop one. See ``Free a port''. \\
+\code{Connection to localhost:5432 refused} or wrong data & You are using wedmatch's port. Use 5433. \\
+\code{Unable to connect to Redis} / \code{Connection refused: 6379} & Use port 6380. Check \code{docker compose ps}. \\
+Docker commands fail: ``cannot find the file specified'' & Docker Desktop is not running. \\
+\code{FlywayException: Validate failed ... checksum mismatch} & You edited a migration that already ran. Never edit an applied file. In development only: drop the schema (\code{docker compose down -v}) or add a \code{V2__...} file. \\
+\code{Schema-validation: missing column} & Entity field name does not match the column (camelCase $\rightarrow$ snake\_case). Look for typos. \\
+\code{Schema-validation: wrong column type} & \code{long} vs \code{Long}, \code{String} vs enum, JSON column without \code{@JdbcTypeCode}. \\
+\code{No qualifying bean} & Missing \code{@Service}/\code{@Component}/\code{@Repository}, or a package outside the scan. \\
+\code{Parameter 0 of constructor ... required a bean} & The dependency has no bean. Check annotations and the scan base package. \\
+App starts very slowly (more than 60 s) & The machine is busy (Docker, rendering, many IntelliJ builds). Close what you do not need. \\
+Maven: \code{Could not resolve dependencies ... common} & Run \code{mvn -q install -N} once and \code{mvn -q install -pl common -DskipTests}. \\
+Test passes in IntelliJ but fails in Maven & Terminal builds use the installed \code{common} jar. Re-install it. \\
+\code{HttpMessageNotReadableException} & Invalid JSON or an unknown enum value. Check the request body. \\
+400 with ``must not be blank'' & Validation works. Fix the request. \\
+PowerShell prints numbers instead of JSON error & The body is bytes. Use the \code{Call} helper. \\
+\bottomrule
+\end{longtable}
+
+\section{Prompt library for when Claude is back}
+
+\textbf{Keep prompts short and specific. Name the files. Paste only the relevant error lines.} Every extra
+file Claude reads costs credits. Ask for one review per finished piece, not one per line.
+
+\begin{lstlisting}[style=plain]
+# 1. Review (no changes)
+Review <file(s)>. Don't change code. List problems first, then better ways.
+Follow CLAUDE.md and the layer rules.
+
+# 2. Hint when stuck
+I am stuck on <one sentence>. Here is the error: <paste>. Give a hint, not the full answer.
+
+# 3. Explain a concept
+Explain <concept> with a tiny example, not my project code. Simple English.
+
+# 4. Check a day against this plan
+Check my work for Day <n> of docs/notes/six-day-plan.pdf. Which "Done when" items are not met?
+
+# 5. Ask for boilerplate (allowed to write)
+Write <Flyway SQL / DTO records / docker-compose change / GitHub Actions CI / k6 script / README>.
+
+# 6. Interview practice
+Ask me 5 interview questions about <topic>. Wait for my answer after each one and then correct me.
+\end{lstlisting}
+
+\textbf{Saving credits}
+\begin{itemize}
+  \item Use review prompts (cheap) rather than ``write this'' prompts (expensive).
+  \item Batch questions: one message with three questions is cheaper than three messages.
+  \item Do not ask Claude to run long builds or videos. Run \code{mvn test} yourself.
+  \item Pick the smaller model for reviews and explanations if the tool lets you choose.
+\end{itemize}
+
+\section{After the 6 days: next steps (do not start early)}
+
+\begin{longtable}{@{}p{3.2cm}p{13.4cm}@{}}
+\toprule
+\textbf{Order} & \textbf{Task} \\
+\midrule
+\endhead
+1 & \textbf{Kafka week:} outbox poller (\code{@Scheduled}, \code{FOR UPDATE SKIP LOCKED}), \code{action-events} topic with \code{tenantId} as key, Budget listener (commit: \code{reserved -= estimate}, \code{used += actual}; refund on \code{ActionFailed}), \code{processed_events} for duplicates, dead-letter topic. \\
+2 & \textbf{Cleanup job:} \code{@Scheduled} job that frees \code{HELD} reservations past \code{expires_at} (status \code{EXPIRED}, Redis \code{reserved} reduced). \\
+3 & \textbf{Saga test} (Awaitility): a failed tool leads to a refund. This is the second must-have. \\
+4 & \textbf{k6 load test:} 1,000 agents, one tenant, check overspend = 0 and p99. \\
+5 & \textbf{CI:} GitHub Actions (build + tests). \\
+6 & \textbf{Simple auth:} one JWT check (resource server). Full token exchange only if time is left. \\
+7 & \textbf{Polish:} README screenshots, Grafana optional, interview practice. \\
+\bottomrule
+\end{longtable}
+
+\section{Final checklist for the 6 days}
+
+\begin{itemize}[label={}]
+  \item \todo Day 1: create, reserve, get work; Redis shows the numbers.
+  \item \todo Day 2: ledger row, undo, rebuild; 5 unit tests.
+  \item \todo Day 3: race test green 5 times (exactly 100 of 200).
+  \item \todo Day 4: idempotency works; 5 tests.
+  \item \todo Day 5: Orchestrator runs 4 scenarios; 5 unit tests.
+  \item \todo Day 6: outbox rows, e2e script passes, README pushed.
+  \item \todo 6 commits at least (one per day), all pushed, no Claude co-author.
+  \item \todo 3-line daily notes written for each day.
+  \item \todo You can explain each interview answer without looking.
+\end{itemize}
+
+\newpage
+\section{AI context pack (copy this into another AI)}
+
+The text on the next pages is a complete, self-contained description of the project: how the AI
+must work with you, the architecture, versions, ports, database schemas, the current state of the
+code, every decision, your typical mistakes, and the plan. Paste it as the \textbf{first message} of
+a new chat, then add your question. The same text is saved as a plain file,
+\path{docs/notes/ai-context.md}, which is easier to copy than a PDF. It has no secrets in it.
+
+\lstinputlisting[style=plain,basicstyle=\ttfamily\scriptsize,breaklines=true,backgroundcolor=\color{white},frame=none]{ai-context.md}
+
+\end{document}
