@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 680" width="1280" height="680">
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'SFMono-Regular', Consolas, monospace; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; fill: #C2410C; }
+      .title { font-size: 24px; font-weight: 700; fill: #111111; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #52606D; }
+      .panel-kicker { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; fill: #C2410C; }
+      .panel-title { font-size: 16px; font-weight: 700; fill: #111111; }
+      .card-kicker { font-size: 10px; font-weight: 700; letter-spacing: 1px; fill: #52606D; }
+      .card-kicker-focal { font-size: 10px; font-weight: 700; letter-spacing: 1px; fill: #C2410C; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #111111; }
+      .body { font-size: 11.5px; font-weight: 400; fill: #111111; }
+      .muted { font-size: 11px; font-weight: 400; fill: #52606D; }
+      .code { font-size: 11px; font-weight: 600; fill: #111111; }
+      .code-focal { font-size: 11px; font-weight: 700; fill: #C2410C; }
+      .code-sm { font-size: 10px; font-weight: 500; fill: #52606D; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-focal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C2410C"/>
+    </marker>
+  </defs>
+
+  <!-- Paper Background -->
+  <rect x="0" y="0" width="1280" height="680" fill="#FAF9F6"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="36" class="mono eyebrow">AGENTGATE  ·  ARCHITECTURE PLATE 03</text>
+  <text x="40" y="64" class="sans title">Concurrency &amp; Cryptographic Integrity Deep Dive</text>
+  <text x="40" y="88" class="sans subtitle">Sub-Millisecond Redis Commit Race Fix (D24) &amp; Tamper-Evident SHA-256 Audit Chain (D23)</text>
+  <line x1="40" y1="104" x2="1240" y2="104" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- LEFT PANEL: ATOMIC REDIS LUA FIX (D24)                                -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="124" width="584" height="524" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="56" y="148" class="mono panel-kicker">PANEL A  ·  CONCURRENCY FIX (D24)</text>
+  <text x="56" y="170" class="sans panel-title">Atomic Redis Lua Fix — Caught by 100-VU k6 Load Test</text>
+
+  <!-- BEFORE Card -->
+  <rect x="56" y="188" width="552" height="224" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="72" y="212" class="mono card-kicker">BEFORE · NON-ATOMIC TWO-COMMAND COMMIT (LIMIT = 500)</text>
+  <text x="72" y="230" class="sans muted">Start state: used = 490, reserved = 10  (total committed + held = 500 / 500)</text>
+  <line x1="72" y1="242" x2="592" y2="242" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Timeline Vertical Spine -->
+  <line x1="128" y1="264" x2="128" y2="376" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Step 0.0ms -->
+  <circle cx="128" cy="268" r="4" fill="#111111"/>
+  <text x="116" y="272" text-anchor="end" class="mono code-sm">0.0 ms</text>
+  <text x="144" y="272" class="mono code">HINCRBY reserved -10</text>
+  <text x="592" y="272" text-anchor="end" class="mono code-sm">used=490 · reserved=0</text>
+
+  <!-- Step 0.1ms (Race Window - Tangerine Highlight) -->
+  <rect x="140" y="292" width="452" height="44" rx="4" fill="#FFF7ED" stroke="#C2410C" stroke-width="1"/>
+  <circle cx="128" cy="314" r="5" fill="#C2410C"/>
+  <text x="116" y="318" text-anchor="end" class="mono code-focal">0.1 ms</text>
+  <text x="152" y="310" class="mono code-focal">Concurrent reserve.lua (+10) sneaks in!</text>
+  <text x="152" y="326" class="sans muted">Sees 490 + 0 + 10 ≤ 500 → grants new hold (reserved = 10)</text>
+
+  <!-- Step 0.2ms -->
+  <circle cx="128" cy="364" r="4" fill="#111111"/>
+  <text x="116" y="368" text-anchor="end" class="mono code-sm">0.2 ms</text>
+  <text x="144" y="368" class="mono code">HINCRBY used +10</text>
+  <text x="592" y="368" text-anchor="end" class="mono code-focal">510 &gt; 500 OVERSPEND</text>
+
+  <text x="72" y="398" class="sans muted">Root cause: 0.1 ms gap between decrementing reserved and incrementing used.</text>
+
+  <!-- AFTER Card [TANGERINE FOCAL] -->
+  <rect x="56" y="428" width="552" height="204" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="72" y="452" class="mono card-kicker-focal">AFTER · SINGLE INDIVISIBLE LUA COMMIT_SCRIPT (D24)</text>
+  <text x="72" y="470" class="sans muted">Executed atomically on Redis single-threaded event loop — zero interleaving</text>
+
+  <!-- State Box 1 -->
+  <rect x="72" y="488" width="136" height="76" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="140" y="508" text-anchor="middle" class="mono card-kicker">BEFORE</text>
+  <text x="140" y="530" text-anchor="middle" class="mono code">used: 490</text>
+  <text x="140" y="548" text-anchor="middle" class="mono code">reserved: 10</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="208" y1="526" x2="236" y2="526" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+
+  <!-- Middle Atomic Script Box -->
+  <rect x="240" y="484" width="184" height="84" rx="6" fill="#FFFFFF" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="332" y="504" text-anchor="middle" class="mono code-focal">COMMIT_SCRIPT</text>
+  <line x1="256" y1="512" x2="408" y2="512" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332" y="530" text-anchor="middle" class="mono code-sm">HINCRBY reserved -10</text>
+  <text x="332" y="546" text-anchor="middle" class="mono code-sm">HINCRBY used +10</text>
+  <text x="332" y="562" text-anchor="middle" class="sans" style="font-size:9.5px; fill:#C2410C; font-weight:600;">Single indivisible EVALSHA</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="424" y1="526" x2="452" y2="526" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+
+  <!-- State Box 3 -->
+  <rect x="456" y="488" width="136" height="76" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="524" y="508" text-anchor="middle" class="mono card-kicker">AFTER</text>
+  <text x="524" y="530" text-anchor="middle" class="mono code">used: 500</text>
+  <text x="524" y="548" text-anchor="middle" class="mono code">reserved: 0</text>
+
+  <!-- Result Footer Bar -->
+  <rect x="72" y="584" width="520" height="32" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332" y="604" text-anchor="middle" class="mono code">490/10 jumps straight to 500/0  →  0 Overspend across 2,318 k6 reqs</text>
+
+  <!-- ===================================================================== -->
+  <!-- RIGHT PANEL: TAMPER-EVIDENT AUDIT HASH CHAIN (D23)                    -->
+  <!-- ===================================================================== -->
+  <rect x="656" y="124" width="584" height="524" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="672" y="148" class="mono panel-kicker">PANEL B  ·  CRYPTOGRAPHIC INTEGRITY (D23)</text>
+  <text x="672" y="170" class="sans panel-title">Tamper-Evident Audit Hash Chain</text>
+
+  <!-- Advisory Lock Card [TANGERINE FOCAL] -->
+  <rect x="672" y="188" width="552" height="56" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="948" y="212" text-anchor="middle" class="mono code-focal">pg_advisory_xact_lock(hashtext(tenantId))</text>
+  <text x="948" y="232" text-anchor="middle" class="sans muted">Serializes concurrent Kafka audit appends per tenant — prevents forked chain heads</text>
+
+  <!-- Vertical Arrow Down -->
+  <line x1="948" y1="244" x2="948" y2="268" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+
+  <!-- Hash Chain Nodes: GENESIS -> Row 1 -> Row 2 -> Row 3 -->
+  <!-- GENESIS -->
+  <rect x="672" y="272" width="116" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="730" y="296" text-anchor="middle" class="mono card-title">GENESIS</text>
+  <line x1="684" y1="306" x2="776" y2="306" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="730" y="326" text-anchor="middle" class="mono code-sm">prev_hash:</text>
+  <text x="730" y="344" text-anchor="middle" class="mono code">0000...0000</text>
+  <text x="730" y="358" text-anchor="middle" class="sans" style="font-size:9.5px; fill:#52606D;">(64 zeros)</text>
+
+  <line x1="788" y1="318" x2="808" y2="318" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <!-- Row 1 -->
+  <rect x="812" y="272" width="120" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="872" y="296" text-anchor="middle" class="sans card-title">Row 1</text>
+  <line x1="824" y1="306" x2="920" y2="306" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="872" y="324" text-anchor="middle" class="mono code-sm">prev: 0000...</text>
+  <text x="872" y="340" text-anchor="middle" class="mono code">hash: a3f9...</text>
+  <text x="872" y="356" text-anchor="middle" class="mono" style="font-size:9.5px; fill:#52606D;">HELD</text>
+
+  <line x1="932" y1="318" x2="952" y2="318" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <!-- Row 2 -->
+  <rect x="956" y="272" width="120" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1016" y="296" text-anchor="middle" class="sans card-title">Row 2</text>
+  <line x1="968" y1="306" x2="1064" y2="306" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1016" y="324" text-anchor="middle" class="mono code-sm">prev: a3f9...</text>
+  <text x="1016" y="340" text-anchor="middle" class="mono code">hash: 7c21...</text>
+  <text x="1016" y="356" text-anchor="middle" class="mono" style="font-size:9.5px; fill:#52606D;">COMMITTED</text>
+
+  <line x1="1076" y1="318" x2="1096" y2="318" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <!-- Row 3 -->
+  <rect x="1100" y="272" width="124" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1162" y="296" text-anchor="middle" class="sans card-title">Row 3</text>
+  <line x1="1112" y1="306" x2="1212" y2="306" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1162" y="324" text-anchor="middle" class="mono code-sm">prev: 7c21...</text>
+  <text x="1162" y="340" text-anchor="middle" class="mono code">hash: e904...</text>
+  <text x="1162" y="356" text-anchor="middle" class="mono" style="font-size:9.5px; fill:#52606D;">REFUNDED</text>
+
+  <!-- Hash Formula Card -->
+  <rect x="672" y="388" width="552" height="64" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="688" y="410" class="mono card-kicker">ROW DIGEST FORMULA (DETERMINISTIC CANONICAL JSON)</text>
+  <text x="688" y="436" class="mono code">row_hash = SHA-256( prev | id | type | canonicalJSON )</text>
+
+  <!-- Verification & Anchoring Cards -->
+  <!-- Left: GET /audit/verify -->
+  <rect x="672" y="472" width="268" height="160" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="688" y="496" class="mono card-kicker">ON-DEMAND VERIFICATION</text>
+  <text x="688" y="518" class="mono card-title">GET /audit/verify</text>
+  <line x1="688" y1="530" x2="924" y2="530" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="688" y="554" class="sans body">• Walks chain from GENESIS</text>
+  <text x="688" y="578" class="sans body">• Recomputes every SHA-256</text>
+  <text x="688" y="602" class="sans body">• Detects edits or deletions</text>
+  <text x="688" y="620" class="mono code-focal">k6: 0 / 10 broken chains</text>
+
+  <!-- Right: AuditHashAnchorJob -->
+  <rect x="956" y="472" width="268" height="160" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="972" y="496" class="mono card-kicker">EXTERNAL TAMPER ANCHORING</text>
+  <text x="972" y="518" class="mono card-title">AuditHashAnchorJob</text>
+  <line x1="972" y1="530" x2="1208" y2="530" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="972" y="554" class="sans body">• Runs hourly per tenant</text>
+  <text x="972" y="578" class="sans body">• Emits latest chain head hash</text>
+  <text x="972" y="602" class="sans body">• Logged externally out-of-band</text>
+  <text x="972" y="620" class="sans muted">Defeats full-DB rewrite attacks</text>
+</svg>

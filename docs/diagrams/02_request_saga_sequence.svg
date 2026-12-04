@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820">
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'SFMono-Regular', Consolas, monospace; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; fill: #C2410C; }
+      .title { font-size: 24px; font-weight: 700; fill: #111111; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #52606D; }
+      .actor-title { font-size: 13px; font-weight: 700; fill: #111111; }
+      .actor-port { font-size: 10.5px; font-weight: 600; fill: #52606D; }
+      .actor-port-focal { font-size: 10.5px; font-weight: 700; fill: #C2410C; }
+      .msg-main { font-size: 11.5px; font-weight: 600; fill: #111111; }
+      .msg-focal { font-size: 11.5px; font-weight: 700; fill: #C2410C; }
+      .msg-ret { font-size: 11px; font-weight: 400; fill: #52606D; }
+      .step-num { font-size: 10.5px; font-weight: 700; fill: #FFFFFF; }
+      .box-title { font-size: 11.5px; font-weight: 700; fill: #111111; }
+      .box-line { font-size: 10.5px; font-weight: 400; fill: #52606D; }
+      .box-mono { font-size: 10px; font-weight: 500; fill: #111111; }
+      .zone-label { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; fill: #52606D; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#52606D"/>
+    </marker>
+    <marker id="arrow-focal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C2410C"/>
+    </marker>
+  </defs>
+
+  <!-- Paper Background -->
+  <rect x="0" y="0" width="1280" height="820" fill="#FAF9F6"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="36" class="mono eyebrow">AGENTGATE  ·  ARCHITECTURE PLATE 02</text>
+  <text x="40" y="64" class="sans title">Request Lifecycle &amp; Async Saga Sequence</text>
+  <text x="40" y="88" class="sans subtitle">RFC 8693 Token Exchange → Edge Guard → Default-Deny Policy → Atomic Budget Reserve → Outbox &amp; Settlement</text>
+  <line x1="40" y1="104" x2="1240" y2="104" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- 6 LIFELINE HEADERS & VERTICAL LINES                                   -->
+  <!-- Centers: 128, 332, 536, 740, 944, 1152                                -->
+  <!-- ===================================================================== -->
+  <g stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="128" y1="168" x2="128" y2="660"/>
+    <line x1="332" y1="168" x2="332" y2="660"/>
+    <line x1="536" y1="168" x2="536" y2="660"/>
+    <line x1="740" y1="168" x2="740" y2="660"/>
+    <line x1="944" y1="168" x2="944" y2="660"/>
+    <line x1="1152" y1="168" x2="1152" y2="660"/>
+  </g>
+
+  <!-- Actor 1: AI Agent -->
+  <rect x="40" y="120" width="176" height="48" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="128" y="142" text-anchor="middle" class="sans actor-title">AI Agent</text>
+  <text x="128" y="158" text-anchor="middle" class="mono actor-port">CLI / Caller</text>
+
+  <!-- Actor 2: Auth :9100 -->
+  <rect x="244" y="120" width="176" height="48" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332" y="142" text-anchor="middle" class="sans actor-title">Auth</text>
+  <text x="332" y="158" text-anchor="middle" class="mono actor-port">:9100 · JWKS</text>
+
+  <!-- Actor 3: Gateway :8080 [TANGERINE FOCAL] -->
+  <rect x="448" y="120" width="176" height="48" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="536" y="142" text-anchor="middle" class="sans actor-title">Gateway</text>
+  <text x="536" y="158" text-anchor="middle" class="mono actor-port-focal">:8080 · WebFlux</text>
+
+  <!-- Actor 4: Orchestrator :8083 [TANGERINE FOCAL] -->
+  <rect x="652" y="120" width="176" height="48" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="740" y="142" text-anchor="middle" class="sans actor-title">Orchestrator</text>
+  <text x="740" y="158" text-anchor="middle" class="mono actor-port-focal">:8083 · Outbox</text>
+
+  <!-- Actor 5: Policy :8081 -->
+  <rect x="856" y="120" width="176" height="48" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="944" y="142" text-anchor="middle" class="sans actor-title">Policy</text>
+  <text x="944" y="158" text-anchor="middle" class="mono actor-port">:8081 · Caffeine</text>
+
+  <!-- Actor 6: Budget :8082 + Kafka -->
+  <rect x="1060" y="120" width="180" height="48" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1152" y="142" text-anchor="middle" class="sans actor-title">Budget + Kafka</text>
+  <text x="1152" y="158" text-anchor="middle" class="mono actor-port">:8082 · :9092</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 1: RFC 8693 TOKEN EXCHANGE                                       -->
+  <!-- ===================================================================== -->
+  <circle cx="52" cy="204" r="10" fill="#111111"/>
+  <text x="52" y="208" text-anchor="middle" class="mono step-num">1</text>
+
+  <line x1="128" y1="204" x2="328" y2="204" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+  <rect x="140" y="184" width="180" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="230" y="196" text-anchor="middle" class="mono msg-main">RFC 8693 Token Exchange</text>
+
+  <line x1="332" y1="240" x2="132" y2="240" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="136" y="220" width="188" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="230" y="232" text-anchor="middle" class="sans msg-ret">5m Delegation JWT (act.sub)</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 2: POST /actions + GATEWAY EDGE GUARD                            -->
+  <!-- ===================================================================== -->
+  <circle cx="52" cy="280" r="10" fill="#C2410C"/>
+  <text x="52" y="284" text-anchor="middle" class="mono step-num">2</text>
+
+  <line x1="128" y1="280" x2="532" y2="280" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="216" y="260" width="232" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="332" y="272" text-anchor="middle" class="mono msg-focal">POST /actions + Bearer JWT</text>
+
+  <!-- Gateway Self-Check Card (widened to 272px for generous horizontal padding) -->
+  <rect x="400" y="292" width="272" height="60" rx="6" fill="#FFF7ED" stroke="#C2410C" stroke-width="1"/>
+  <text x="536" y="310" text-anchor="middle" class="sans box-title">JWKS Verify · SCOPE_actions:write</text>
+  <text x="536" y="326" text-anchor="middle" class="sans box-line">Redis Token Bucket (429 on burst)</text>
+  <text x="536" y="342" text-anchor="middle" class="mono box-mono">Strip spoofed hdrs · +X-Correlation-Id</text>
+
+  <!-- Gateway -> Orchestrator -->
+  <line x1="536" y1="376" x2="736" y2="376" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="548" y="356" width="180" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="638" y="368" text-anchor="middle" class="mono msg-focal">Forward + X-Tenant-Id</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 3: POLICY CHECK                                                  -->
+  <!-- ===================================================================== -->
+  <circle cx="52" cy="416" r="10" fill="#111111"/>
+  <text x="52" y="420" text-anchor="middle" class="mono step-num">3</text>
+
+  <line x1="740" y1="416" x2="940" y2="416" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+  <rect x="752" y="396" width="180" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="842" y="408" text-anchor="middle" class="sans msg-main">Policy Check (Caffeine)</text>
+
+  <line x1="944" y1="448" x2="744" y2="448" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="752" y="428" width="180" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="842" y="440" text-anchor="middle" class="mono msg-ret">ALLOW / DENY (DENY-wins)</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 4: ATOMIC BUDGET RESERVE                                         -->
+  <!-- ===================================================================== -->
+  <circle cx="52" cy="488" r="10" fill="#111111"/>
+  <text x="52" y="492" text-anchor="middle" class="mono step-num">4</text>
+
+  <line x1="740" y1="488" x2="1148" y2="488" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+  <rect x="796" y="468" width="296" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="944" y="480" text-anchor="middle" class="mono msg-main">Budget Reserve (Idempotency-Key = actionId)</text>
+
+  <line x1="1152" y1="520" x2="744" y2="520" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="816" y="500" width="260" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="946" y="512" text-anchor="middle" class="sans msg-ret">Atomic reserve.lua → HELD row (D3 / D4)</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 5: TOOL EXECUTION + 1-TX OUTBOX WRITE                            -->
+  <!-- ===================================================================== -->
+  <circle cx="52" cy="564" r="10" fill="#C2410C"/>
+  <text x="52" y="568" text-anchor="middle" class="mono step-num">5</text>
+
+  <!-- Orchestrator Execution Card (widened to 280px for generous horizontal padding) -->
+  <rect x="600" y="536" width="280" height="52" rx="6" fill="#FFF7ED" stroke="#C2410C" stroke-width="1"/>
+  <text x="740" y="556" text-anchor="middle" class="sans box-title">Tool Execution (@Retry / @CircuitBreaker)</text>
+  <text x="740" y="576" text-anchor="middle" class="mono box-mono">1 TX: Action + Outbox (SKIP LOCKED)</text>
+
+  <!-- Orchestrator -> Kafka action-events -->
+  <line x1="740" y1="612" x2="1148" y2="612" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="832" y="592" width="228" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="946" y="604" text-anchor="middle" class="mono msg-focal">Outbox → Kafka action-events</text>
+
+  <!-- Orchestrator -> AI Agent response -->
+  <line x1="740" y1="640" x2="132" y2="640" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="304" y="620" width="264" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="436" y="632" text-anchor="middle" class="sans msg-ret">200 OK Action Result (async settlement)</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 6: ASYNC SETTLEMENT & TAMPER-EVIDENT AUDIT                       -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="668" width="1200" height="124" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <circle cx="60" cy="688" r="10" fill="#111111"/>
+  <text x="60" y="692" text-anchor="middle" class="mono step-num">6</text>
+  <text x="80" y="692" class="mono zone-label">ASYNC SETTLEMENT &amp; AUDIT  ·  KAFKA CONSUMERS (action-events + .DLT)</text>
+
+  <!-- Card 6A: Happy Path -->
+  <rect x="56" y="704" width="372" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="72" y="724" class="sans box-title">Happy Path · Budget Commit</text>
+  <text x="72" y="744" class="mono box-mono">Atomic Lua COMMIT_SCRIPT → COMMITTED</text>
+  <text x="72" y="762" class="sans box-line">WHERE status='HELD' (D18) · afterCommit Redis (D19)</text>
+
+  <!-- Card 6B: Failure Path -->
+  <rect x="452" y="704" width="376" height="72" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1"/>
+  <text x="468" y="724" class="sans box-title">Failure Path · Saga Compensation</text>
+  <text x="468" y="744" class="mono box-mono">Saga REFUND Event + Redis release()</text>
+  <text x="468" y="762" class="sans box-line">PG status = REFUNDED · 5-min ExpiryJob (D21 / D22)</text>
+
+  <!-- Card 6C: Audit Consumer -->
+  <rect x="852" y="704" width="372" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="868" y="724" class="sans box-title">Audit Consumer · SHA-256 Chain</text>
+  <text x="868" y="744" class="mono box-mono">pg_advisory_xact_lock(hashtext(tenantId))</text>
+  <text x="868" y="762" class="sans box-line">Append tamper-evident hash · GET /audit/verify (D23)</text>
+</svg>

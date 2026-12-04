@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'SFMono-Regular', Consolas, monospace; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; fill: #C2410C; }
+      .title { font-size: 24px; font-weight: 700; fill: #111111; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #52606D; }
+      .zone-label { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; fill: #52606D; }
+      .card-title { font-size: 14px; font-weight: 700; fill: #111111; }
+      .card-port { font-size: 11px; font-weight: 600; fill: #52606D; }
+      .card-port-focal { font-size: 11px; font-weight: 700; fill: #C2410C; }
+      .card-sub { font-size: 11px; font-weight: 500; fill: #52606D; }
+      .card-item { font-size: 11.5px; font-weight: 400; fill: #111111; }
+      .card-item-muted { font-size: 11px; font-weight: 400; fill: #52606D; }
+      .edge-label { font-size: 10px; font-weight: 600; fill: #52606D; }
+      .edge-label-focal { font-size: 10px; font-weight: 600; fill: #C2410C; }
+      .legend-text { font-size: 11px; font-weight: 500; fill: #52606D; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#52606D"/>
+    </marker>
+    <marker id="arrow-focal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C2410C"/>
+    </marker>
+  </defs>
+
+  <!-- Paper Background -->
+  <rect x="0" y="0" width="1280" height="760" fill="#FAF9F6"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="36" class="mono eyebrow">AGENTGATE  ·  ARCHITECTURE PLATE 01</text>
+  <text x="40" y="64" class="sans title">System Architecture &amp; Trust Boundaries</text>
+  <text x="40" y="88" class="sans subtitle">Spring Boot 3.5.6 · Java 21 · Multi-service AI Agent Control Plane (PostgreSQL 16, Redis 7, Kafka 3.9)</text>
+
+  <!-- Minimal Legend (Top Right) -->
+  <g transform="translate(868, 44)">
+    <rect x="0" y="0" width="16" height="12" rx="3" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+    <text x="24" y="10" class="sans legend-text">Focal Control Plane</text>
+
+    <rect x="148" y="0" width="16" height="12" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="172" y="10" class="sans legend-text">Service / Store</text>
+
+    <rect x="272" y="0" width="16" height="12" rx="2" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="296" y="10" class="sans legend-text">Trust Zone</text>
+  </g>
+
+  <!-- Header Divider -->
+  <line x1="40" y1="104" x2="1240" y2="104" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- TOP CORRIDOR: RFC 8693 Token Exchange (External Caller -> Auth :9100) -->
+  <!-- Routed cleanly at x=192 and x=856 to avoid all zone header text       -->
+  <!-- ===================================================================== -->
+  <path d="M 192 244 L 192 124 L 748 124 L 748 168" fill="none" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="436" y="114" width="176" height="20" rx="4" fill="#FAF9F6"/>
+  <text x="524" y="128" text-anchor="middle" class="mono edge-label">RFC 8693 Token Exchange</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 1: EXTERNAL CALLER                                               -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="144" width="192" height="396" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="52" y="164" class="mono zone-label">EXTERNAL CALLER</text>
+
+  <!-- AI Agent / CLI Card -->
+  <rect x="56" y="244" width="160" height="184" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="72" y="272" class="sans card-title">AI Agent / CLI</text>
+  <text x="72" y="290" class="sans card-sub">Untrusted Client</text>
+  <line x1="72" y1="304" x2="200" y2="304" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="72" y="328" class="sans card-item">• User JWT (subject)</text>
+  <text x="72" y="352" class="sans card-item">• Actor JWT (agent)</text>
+  <text x="72" y="376" class="sans card-item">• Delegation JWT</text>
+  <text x="72" y="400" class="mono card-item-muted">POST /actions</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 2: PUBLIC EDGE (:8080)                                           -->
+  <!-- ===================================================================== -->
+  <rect x="284" y="144" width="248" height="396" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="296" y="164" class="mono zone-label">PUBLIC EDGE  ·  :8080</text>
+
+  <!-- gateway-service [TANGERINE FOCAL] -->
+  <rect x="300" y="180" width="216" height="344" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="316" y="208" class="mono card-title">gateway-service</text>
+  <text x="496" y="208" text-anchor="end" class="mono card-port-focal">:8080</text>
+  <text x="316" y="228" class="sans card-sub">Spring Cloud Gateway (WebFlux)</text>
+  <line x1="316" y1="244" x2="500" y2="244" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="316" y="272" class="sans card-item">• JWT JWKS Verification</text>
+  <text x="316" y="300" class="sans card-item">• SCOPE_* Enforcement</text>
+  <text x="316" y="328" class="sans card-item">• Redis Token Bucket (429)</text>
+  <text x="316" y="356" class="sans card-item">• Spoof-Safe Identity Headers</text>
+  <text x="328" y="376" class="mono card-item-muted">X-Tenant-Id / X-Agent-Id</text>
+  <text x="316" y="408" class="sans card-item">• X-Correlation-Id + MDC</text>
+  <text x="316" y="436" class="sans card-item">• Strip Untrusted Caller Hdrs</text>
+  <rect x="316" y="468" width="184" height="36" rx="4" fill="#FFFFFF" stroke="#C2410C" stroke-width="1"/>
+  <text x="408" y="484" text-anchor="middle" class="mono" style="font-size:10px; font-weight:700; fill:#C2410C;">FOCAL EDGE GUARD</text>
+  <text x="408" y="498" text-anchor="middle" class="sans" style="font-size:10px; fill:#52606D;">Single public ingress</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 3: PRIVATE SERVICE MESH                                          -->
+  <!-- ===================================================================== -->
+  <rect x="584" y="144" width="656" height="396" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="1224" y="164" text-anchor="end" class="mono zone-label">PRIVATE SERVICE MESH  ·  INTERNAL NETWORK</text>
+
+  <!-- auth-service (:9100) -->
+  <rect x="600" y="176" width="292" height="148" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="616" y="204" class="mono card-title">auth-service</text>
+  <text x="876" y="204" text-anchor="end" class="mono card-port">:9100</text>
+  <line x1="616" y1="216" x2="876" y2="216" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="616" y="240" class="sans card-item">• RSA-2048 JWKS Key Server</text>
+  <text x="616" y="264" class="sans card-item">• ALLOWED_SCOPES Allowlist</text>
+  <text x="616" y="288" class="sans card-item">• RFC 8693 Token Exchange</text>
+  <text x="628" y="308" class="mono card-item-muted">subject + actor → act.sub</text>
+
+  <!-- policy-service (:8081) -->
+  <rect x="932" y="176" width="292" height="148" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="948" y="204" class="mono card-title">policy-service</text>
+  <text x="1208" y="204" text-anchor="end" class="mono card-port">:8081</text>
+  <line x1="948" y1="216" x2="1208" y2="216" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="948" y="240" class="sans card-item">• Default-Deny / DENY-Wins</text>
+  <text x="948" y="264" class="sans card-item">• Caffeine Cache</text>
+  <text x="960" y="284" class="mono card-item-muted">@Cacheable / @CacheEvict</text>
+  <text x="948" y="308" class="sans card-item">• Tenant &amp; Action Policy Rules</text>
+
+  <!-- orchestrator-service (:8083) [TANGERINE FOCAL] -->
+  <rect x="600" y="356" width="292" height="168" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+  <text x="616" y="384" class="mono card-title">orchestrator-service</text>
+  <text x="876" y="384" text-anchor="end" class="mono card-port-focal">:8083</text>
+  <line x1="616" y1="396" x2="876" y2="396" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="616" y="420" class="sans card-item">• Resilience4j @Retry / @CircuitBreaker</text>
+  <text x="628" y="438" class="mono card-item-muted">fail-closed HTTP 503</text>
+  <text x="616" y="460" class="sans card-item">• JdkHttpClient (1s conn / 2s read)</text>
+  <text x="616" y="482" class="sans card-item">• Outbox SKIP LOCKED Poller</text>
+  <text x="616" y="504" class="sans card-item">• Audit SHA-256 Consumer + /audit/verify</text>
+
+  <!-- budget-service (:8082) -->
+  <rect x="932" y="356" width="292" height="168" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="948" y="384" class="mono card-title">budget-service</text>
+  <text x="1208" y="384" text-anchor="end" class="mono card-port">:8082</text>
+  <line x1="948" y1="396" x2="1208" y2="396" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="948" y="420" class="sans card-item">• Atomic Redis Lua Scripts</text>
+  <text x="960" y="438" class="mono card-item-muted">reserve.lua + COMMIT_SCRIPT</text>
+  <text x="948" y="460" class="sans card-item">• @Idempotent Guard (actionId)</text>
+  <text x="948" y="482" class="sans card-item">• Kafka Consumer + .DLT</text>
+  <text x="948" y="504" class="sans card-item">• 5-min ExpiryJob (D18 / D19)</text>
+
+  <!-- ===================================================================== -->
+  <!-- ZONE 4: DATA & MESSAGING TIER                                         -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="584" width="1200" height="140" rx="4" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="52" y="604" class="mono zone-label">DATA &amp; MESSAGING TIER</text>
+
+  <!-- Prometheus -->
+  <rect x="56" y="616" width="244" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="72" y="642" class="sans card-title">Prometheus</text>
+  <text x="284" y="642" text-anchor="end" class="mono card-port">1.15.4</text>
+  <text x="72" y="664" class="mono card-item-muted">/actuator/prometheus</text>
+  <text x="72" y="688" class="sans card-item-muted">Custom MeterRegistry · Health Probes</text>
+
+  <!-- Redis 7 -->
+  <rect x="320" y="616" width="276" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="336" y="642" class="sans card-title">Redis 7</text>
+  <text x="580" y="642" text-anchor="end" class="mono card-port">:6380</text>
+  <text x="336" y="664" class="sans card-item">Budgets (Lua) · Rate Limits</text>
+  <text x="336" y="688" class="sans card-item-muted">Idempotency Keys · Lettuce Client</text>
+
+  <!-- Apache Kafka 3.9 -->
+  <rect x="616" y="616" width="276" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="632" y="642" class="sans card-title">Apache Kafka 3.9</text>
+  <text x="876" y="642" text-anchor="end" class="mono card-port">:9092</text>
+  <text x="632" y="664" class="mono card-item">action-events + .DLT</text>
+  <text x="632" y="688" class="sans card-item-muted">KRaft Mode · Outbox Async Events</text>
+
+  <!-- PostgreSQL 16 -->
+  <rect x="912" y="616" width="312" height="92" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="928" y="642" class="sans card-title">PostgreSQL 16</text>
+  <text x="1208" y="642" text-anchor="end" class="mono card-port">:5433</text>
+  <text x="928" y="664" class="mono card-item">policy_db · budget_db · orchestrator_db</text>
+  <text x="928" y="688" class="sans card-item-muted">Flyway · SKIP LOCKED · Advisory Locks</text>
+
+  <!-- ===================================================================== -->
+  <!-- ORTHOGONAL CONNECTORS & PROTOCOL LABELS                               -->
+  <!-- ===================================================================== -->
+
+  <!-- Caller -> Gateway (HTTPS / JWT) -->
+  <line x1="216" y1="336" x2="296" y2="336" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="224" y="316" width="68" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="258" y="328" text-anchor="middle" class="mono edge-label-focal">HTTPS/JWT</text>
+
+  <!-- Auth -> Gateway (JWKS fetch) -->
+  <line x1="600" y1="248" x2="520" y2="248" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="536" y="230" width="44" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="558" y="242" text-anchor="middle" class="mono edge-label">JWKS</text>
+
+  <!-- Gateway -> Orchestrator (HTTP / JWT + Trusted Headers) -->
+  <line x1="516" y1="436" x2="596" y2="436" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="524" y="416" width="68" height="16" rx="2" fill="#FAF9F6"/>
+  <text x="558" y="428" text-anchor="middle" class="mono edge-label-focal">HTTP/JWT</text>
+
+  <!-- Orchestrator -> Policy (HTTP / RestClient) -->
+  <path d="M 748 356 L 748 340 L 1076 340 L 1076 328" fill="none" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+  <rect x="856" y="330" width="112" height="18" rx="3" fill="#FAF9F6"/>
+  <text x="912" y="343" text-anchor="middle" class="mono edge-label">HTTP/RestClient</text>
+
+  <!-- Orchestrator -> Budget (HTTP / RestClient) -->
+  <line x1="892" y1="440" x2="928" y2="440" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <!-- Gateway -> Redis (Rate Limit) -->
+  <line x1="408" y1="524" x2="408" y2="612" stroke="#52606D" stroke-width="1.25" marker-end="url(#arrow-slate)"/>
+  <rect x="364" y="556" width="88" height="16" rx="3" fill="#FAF9F6"/>
+  <text x="408" y="568" text-anchor="middle" class="mono edge-label">Rate Limit</text>
+
+  <!-- Budget -> Redis (Lua / Redis) routed at y=548 -->
+  <path d="M 1028 524 L 1028 548 L 540 548 L 540 612" fill="none" stroke="#52606D" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="556" y="540" width="76" height="16" rx="3" fill="#FAF9F6"/>
+  <text x="594" y="552" text-anchor="middle" class="mono edge-label">Lua/Redis</text>
+
+  <!-- Orchestrator -> Kafka (Kafka Outbox) -->
+  <line x1="748" y1="524" x2="748" y2="612" stroke="#C2410C" stroke-width="1.5" marker-end="url(#arrow-focal)"/>
+  <rect x="700" y="560" width="96" height="16" rx="3" fill="#FAF9F6"/>
+  <text x="748" y="572" text-anchor="middle" class="mono edge-label-focal">Kafka Outbox</text>
+
+  <!-- Kafka -> Budget (Consume action-events / .DLT) -->
+  <path d="M 848 616 L 848 568 L 976 568 L 976 528" fill="none" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+  <rect x="860" y="560" width="96" height="16" rx="3" fill="#FAF9F6"/>
+  <text x="908" y="572" text-anchor="middle" class="mono edge-label">Kafka Consume</text>
+
+  <!-- Budget & Mesh -> PostgreSQL 16 -->
+  <line x1="1128" y1="524" x2="1128" y2="612" stroke="#52606D" stroke-width="1.25" marker-end="url(#arrow-slate)"/>
+  <rect x="1084" y="556" width="88" height="16" rx="3" fill="#FAF9F6"/>
+  <text x="1128" y="568" text-anchor="middle" class="mono edge-label">JPA / SQL</text>
+
+  <!-- Prometheus scrape indicator (routed at x=256 to avoid DATA & MESSAGING TIER label) -->
+  <path d="M 256 616 L 256 564 L 300 564" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="200" y="558" text-anchor="middle" class="mono" style="font-size:9.5px; fill:#52606D;">Scrapes :8080–:9100</text>
+</svg>
