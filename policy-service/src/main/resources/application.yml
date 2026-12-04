@@ -16,3 +16,16 @@ spring:
     caffeine:
       # At most 1000 answers, each removed 60 seconds after it was saved
       spec: maximumSize=1000,expireAfterWrite=60s
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+logging:
+  pattern:
+    level: "%5p [cid=%X{correlationId:-none}]"

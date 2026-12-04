@@ -1,4 +1,11 @@
 package com.agentgate.orchestrator.dto;
 
-public class AuditVerifyResponse {
+import java.util.UUID;
+
+public record AuditVerifyResponse(
+        String tenantId,
+        int count,
+        boolean valid,
+        UUID brokenAt
+) {
 }

@@ -1,4 +1,12 @@
 package com.agentgate.orchestrator.service;
 
-public class AuditService {
+import com.agentgate.orchestrator.dto.AuditVerifyResponse;
+
+import java.util.UUID;
+
+public interface AuditService {
+
+    void record(UUID eventId, String tenantId, String eventType, String payloadJson);
+
+    AuditVerifyResponse verify(String tenantId);
 }

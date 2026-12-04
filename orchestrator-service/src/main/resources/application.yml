@@ -20,9 +20,66 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+  resilience4j:
+    retry:
+      configs:
+        default:
+          maxAttempts: 3
+          waitDuration: 200ms
+          retryExceptions:
+            - org.springframework.web.client.ResourceAccessException
+            - org.springframework.web.client.HttpServerErrorException
+          ignoreExceptions:
+            - org.springframework.web.client.HttpClientErrorException
+            - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+      instances:
+        policy:
+          baseConfig: default
+        budget:
+          baseConfig: default
+
+    circuitbreaker:
+      configs:
+        default:
+          slidingWindowType: COUNT_BASED
+          slidingWindowSize: 10
+          minimumNumberOfCalls: 5
+          failureRateThreshold: 50
+          waitDurationInOpenState: 15s
+          permittedNumberOfCallsInHalfOpenState: 3
+          ignoreExceptions:
+            - org.springframework.web.client.HttpClientErrorException
+      instances:
+        policy:
+          baseConfig: default
+        budget:
+          baseConfig: default
 
 agentgate:
   policy:
     base-url: http://localhost:8081
   budget:
     base-url: http://localhost:8082
+  tool:
+    failure-rate: 0.10
+  http:
+    connect-timeout-ms: 1000
+    read-timeout-ms: 2000
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+logging:
+  pattern:
+    level: "%5p [cid=%X{correlationId:-none}]"

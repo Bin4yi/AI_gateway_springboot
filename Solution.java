@@ -1,33 +1,52 @@
-import java.util.ArrayList;
-import java.util.HashMap;
+class StockPrice {
 
-class Solution {
-    public int[] intersect(int[] nums1, int[] nums2) {
-        HashMap<Integer, Integer> countMap = new HashMap<>();
+    private HashMap<Integer, Integer> timestampToPrice= new HashMap<>();
+    private TreeMap<Integer, Integer> priceCounts = new TreeMap<>();
 
-        // Step 1: Count every number in nums1
-        HashSet<Integer> count1= new HashSet<>();
-        for (int i=0; i<nums1.length; i++){
-            int currentNum = nums1[i];
-            if (!count1.contains(currentNum)){
-                count1.put(currentNum);
+    private int latestTimeStamp =0;
+
+    public StockPrice() {
+
+    }
+
+    public void update(int timestamp, int price) {
+
+        latestTimeStamp = Math.max(latestTimeStamp, timestamp);
+
+        if (timestampToPrice.containsKey(timestamp)){
+            int oldPrice = timestampToPrice.get(timestamp);
+            int oldCount = priceCounts.get(oldPrice)
+
+            if (oldCount==1){
+                priceCounts.remove(oldPrice);
+            }else{
+                priceCounts.put(oldPrice, oldCount-1);
             }
         }
 
-        Set<Integer> matches = new HashSet<>();
 
-        for (int i=0; i< nums2.length; i++){
-            int currNum2= nums2[i];
-            if (count1.contains[currNum2]){
-                matches.add(currNum2);
-            }
-        }
+        timestampToPrice.put(timestamp,price);
+        priceCounts.put(price, priceCounts.getOrDefaults(price, 0)+1);
+    }
 
-        int[] result = new int[matches.size()];
-        for (int i = 0; i < matches.size(); i++) {
-            result[i] = matches.get(i);
-        }
+    public int current() {
+        return timestampToPrice.get(latestTimeStamp);
+    }
 
-        return result;
+    public int maximum() {
+        return priceCounts.lastKey();
+    }
+
+    public int minimum() {
+        return priceCounts.firstKey();
     }
 }
+
+/**
+ * Your StockPrice object will be instantiated and called as such:
+ * StockPrice obj = new StockPrice();
+ * obj.update(timestamp,price);
+ * int param_2 = obj.current();
+ * int param_3 = obj.maximum();
+ * int param_4 = obj.minimum();
+ */

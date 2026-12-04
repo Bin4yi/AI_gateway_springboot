@@ -1,6 +1,7 @@
 package com.agentgate.orchestrator.tool;
 
 import com.agentgate.orchestrator.entity.Action;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -8,6 +9,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class FakeToolRunner implements ToolRunner {
+
+    private final double failureRate;
+
+    public FakeToolRunner(@Value("${agentgate.tool.failure-rate:0.0}") double failureRate) {
+        this.failureRate = failureRate;
+    }
 
     @Override
     public ToolResult run(Action action) {
@@ -26,6 +33,10 @@ public class FakeToolRunner implements ToolRunner {
             long min = Math.max(1L, estimate / 2);
             long cost = ThreadLocalRandom.current().nextLong(min, estimate + 1);
             return new ToolResult(cost);
+        }
+
+        if (failureRate > 0.0 && ThreadLocalRandom.current().nextDouble() < failureRate) {
+            throw new ToolFailedException("Simulated random tool failure (rate=" + failureRate + ")");
         }
 
         sleep(200);

@@ -31,4 +31,11 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleNotFound(ActionNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
+
+    @ExceptionHandler(DownstreamUnavailableException.class)
+    public ProblemDetail handleDownstreamUnavailable(DownstreamUnavailableException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        pd.setTitle("Downstream Service Unavailable");
+        return pd;
+    }
 }

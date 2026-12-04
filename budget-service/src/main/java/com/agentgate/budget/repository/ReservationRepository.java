@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Modifying;
 
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import java.time.Instant;
+import java.util.List;
 
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 
@@ -30,5 +33,16 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             @Param("from") ReservationStatus from,
             @Param("to") ReservationStatus to,
             @Param("cost") Long cost
+    );
+
+    @Query("""
+        select r.id from Reservation r
+        where r.status = :status and r.expiresAt < :now
+        order by r.expiresAt asc
+        """)
+    List<UUID> findExpiredIds(
+            @Param("status") ReservationStatus status,
+            @Param("now") Instant now,
+            Pageable pageable
     );
 }

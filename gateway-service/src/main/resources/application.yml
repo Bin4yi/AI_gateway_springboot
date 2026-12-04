@@ -1,0 +1,67 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  data:
+    redis:
+      host: localhost
+      port: 6380
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:9100/.well-known/jwks.json
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: ${agentgate.auth.url:http://localhost:9100}
+              predicates:
+                - Path=/oauth2/**,/.well-known/**
+
+            - id: policy-service
+              uri: ${agentgate.policy.url:http://localhost:8081}
+              predicates:
+                - Path=/policies/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: ${agentgate.ratelimit.replenish:20}
+                    redis-rate-limiter.burstCapacity: ${agentgate.ratelimit.burst:40}
+                    key-resolver: "#{@tenantKeyResolver}"
+
+            - id: budget-service
+              uri: ${agentgate.budget.url:http://localhost:8082}
+              predicates:
+                - Path=/budgets/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: ${agentgate.ratelimit.replenish:20}
+                    redis-rate-limiter.burstCapacity: ${agentgate.ratelimit.burst:40}
+                    key-resolver: "#{@tenantKeyResolver}"
+
+            - id: orchestrator-service
+              uri: ${agentgate.orchestrator.url:http://localhost:8083}
+              predicates:
+                - Path=/actions/**,/audit/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: ${agentgate.ratelimit.replenish:20}
+                    redis-rate-limiter.burstCapacity: ${agentgate.ratelimit.burst:40}
+                    key-resolver: "#{@tenantKeyResolver}"
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
