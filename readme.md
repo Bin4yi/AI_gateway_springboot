@@ -1,7 +1,6 @@
 # AgentGate - AI Agent Control Plane
 
-[CI](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FBin4yi%2FAI_gateway_springboot%2Factions%2Fworkflows%2Fci.yml)
-
+[[https://github.com/Bin4yi/AI_gateway_springboot/actions/workflows/ci.yml/badge.svg?branch=main]](https://github.com/Bin4yi/AI_gateway_springboot/actions/workflows/ci.yml)
 
 
 
