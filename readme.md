@@ -4,6 +4,20 @@
   <img src="https://github.com/Bin4yi/AI_gateway_springboot/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" />
 </a>
 
+<p align="center">
+  <img src="docs/media/agentgate-loop.gif" alt="One agent request travelling through AgentGate: AI Agent, Auth, Gateway, Orchestrator, Policy, Budget, Kafka and Audit" width="100%" />
+</p>
+
+## Demo Video
+
+<p align="center">
+  <a href="https://youtu.be/l4gsMRJAJME">
+    <img src="https://img.youtube.com/vi/l4gsMRJAJME/maxresdefault.jpg" alt="Watch the AgentGate demo on YouTube" width="80%" />
+  </a>
+  <br />
+  <em>Watch on YouTube: the full request journey, token exchange, Saga refund, k6 load test and audit verification.</em>
+</p>
+
 
 
 
